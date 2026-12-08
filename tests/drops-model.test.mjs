@@ -104,6 +104,7 @@ test('officialNote', () => {
   const html = officialNote(box, 5.9201);
   assert.ok(html.includes('href="https://x.test/?a=1&amp;b=&quot;2&quot;"'));
   assert.ok(html.includes('5.9201%'));
+  assert.ok(!html.includes('公告'));
   assert.ok(html.includes('2026/11/26'));
   assert.ok(html.includes('2026/12/24'));
   const bad = officialNote({ ...box, url: 'javascript:alert(1)' }, 1);

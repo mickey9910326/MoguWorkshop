@@ -52,7 +52,7 @@ export function filterFeed(rows, { kind, sub, q } = {}) {
 export function kindCounts(rows) {
   const out = { 全部: rows.length };
   for (const k of KINDS) out[k] = 0;
-  for (const r of rows) if (r.kind in out) out[r.kind]++;
+  for (const r of rows) if (KINDS.includes(r.kind)) out[r.kind]++;
   return out;
 }
 
@@ -125,7 +125,7 @@ function periodOf(box) {
 
 export function officialNote(box, sTotal) {
   const safe = /^https?:\/\//i.test(String(box.url ?? ''));
-  const label = '官方機率公告';
+  const label = '官方機率頁';
   const src = safe ? `<a href="${e(box.url)}" target="_blank" rel="noopener">${label}</a>` : label;
   const period = periodOf(box);
   return `<p class="note">官方機率取自${src}${period ? `（${e(period)}）` : ''}。只有 S 級會上廣，官方占比＝官方機率 ÷ S 級機率總和（${Number(sTotal).toFixed(4)}%），可以跟占比直接比。</p>`;
