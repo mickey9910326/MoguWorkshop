@@ -11,7 +11,7 @@
   },
   "workers_dev": true,
   "d1_databases": [
-    { "binding": "DB", "database_name": "moguworkshop-drops", "database_id": "TBD-task-11", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "moguworkshop-drops", "database_id": "6f0f89cb-55aa-42b5-b07c-f4f1b434976f", "migrations_dir": "migrations" }
   ],
   "vars": {
     "MOGUGI_PUBKEY_HEX": "4f9931150994cd82c5e1fbbd823047e674318074c90115167eb80f13eac3ef1d",
