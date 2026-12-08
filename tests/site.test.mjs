@@ -219,25 +219,25 @@ test('mabilat page content is in the HTML', () => {
 
 test('routeProblems rejects a wildcard under /mabilat/', () => {
   const pg = ['/', '/doll/', '/mabilat/', '/mogugi/'];
-  const base = [`${HOST}/`, `${HOST}/doll`, `${HOST}/doll/`, `${HOST}/mabilat`, `${HOST}/mabilat/`, `${HOST}/mogugi`, `${HOST}/mogugi/`, `${HOST}/_shared/*`];
+  const base = [`${HOST}/`, `${HOST}/doll`, `${HOST}/doll/`, `${HOST}/mabilat`, `${HOST}/mabilat/`, `${HOST}/mogugi`, `${HOST}/mogugi/`, `${HOST}/_shared/*`, `${HOST}/api/drops/*`];
   assert.deepEqual(routeProblems(base, pg), []);
   assert.ok(routeProblems([...base, `${HOST}/mabilat/*`], pg).length > 0);
 });
 
 test('routeProblems rejects a wildcard under /mogugi/', () => {
   const pagesWithMogugi = ['/', '/doll/', '/mogugi/'];
-  const base = [`${HOST}/`, `${HOST}/doll`, `${HOST}/doll/`, `${HOST}/mogugi`, `${HOST}/mogugi/`, `${HOST}/_shared/*`];
+  const base = [`${HOST}/`, `${HOST}/doll`, `${HOST}/doll/`, `${HOST}/mogugi`, `${HOST}/mogugi/`, `${HOST}/_shared/*`, `${HOST}/api/drops/*`];
   assert.deepEqual(routeProblems(base, pagesWithMogugi), []);
   assert.ok(routeProblems([...base, `${HOST}/mogugi/*`], pagesWithMogugi).length > 0);
 });
 
 test('routeProblems accepts exactly the expected route set', () => {
-  const ok = [`${HOST}/`, `${HOST}/doll`, `${HOST}/doll/`, `${HOST}/_shared/*`].map((pattern) => ({ pattern, zone_name: 'elden-mogu.com' }));
+  const ok = [`${HOST}/`, `${HOST}/doll`, `${HOST}/doll/`, `${HOST}/_shared/*`, `${HOST}/api/drops/*`].map((pattern) => ({ pattern, zone_name: 'elden-mogu.com' }));
   assert.deepEqual(routeProblems(ok, ['/', '/doll/']), []);
 });
 
 test('routeProblems rejects custom domains, extra paths and missing ones', () => {
-  const base = [`${HOST}/`, `${HOST}/doll`, `${HOST}/doll/`, `${HOST}/_shared/*`];
+  const base = [`${HOST}/`, `${HOST}/doll`, `${HOST}/doll/`, `${HOST}/_shared/*`, `${HOST}/api/drops/*`];
   assert.ok(routeProblems([...base, { pattern: HOST, custom_domain: true }], ['/', '/doll/']).length > 0);
   assert.ok(routeProblems([...base, `${HOST}/health`], ['/', '/doll/']).length > 0);
   assert.ok(routeProblems([...base, `${HOST}/*`], ['/', '/doll/']).length > 0);
@@ -245,9 +245,10 @@ test('routeProblems rejects custom domains, extra paths and missing ones', () =>
   assert.ok(routeProblems(base.filter((r) => r !== `${HOST}/_shared/*`), ['/', '/doll/']).length > 0);
 });
 
-test('wrangler routes are exactly the pages plus /_shared/*', () => {
+test('wrangler routes are exactly the pages plus /_shared/* and /api/drops/*', () => {
   const routes = readRoutes();
   assert.deepEqual(routeProblems(routes, pages.map((p) => p.path)), []);
+  assert.ok(routes.some((r) => r.pattern === `${HOST}/api/drops/*`));
 });
 
 const CSS = readFileSync(join(PUBLIC, '_shared', 'site.css'), 'utf8');

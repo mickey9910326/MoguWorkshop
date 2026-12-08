@@ -1,0 +1,113 @@
+// HTTP API for /api/drops/*: authenticated uploads plus cached read endpoints.
+import { verifyCode } from './code.js';
+import { SERVERS } from './parse.js';
+import { ingest, feed, stats, item } from './store.js';
+import gacha from './gacha-data.js';
+
+const KINDS = ['副本', '轉蛋', '製作', '其他'];
+const RANGES = ['7d', '30d', 'all'];
+const MAX_BODY = 64 * 1024;
+const MAX_ITEMS = 200;
+const MIN_GAP_MS = 20_000;
+const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'x-robots-tag': 'noindex' };
+
+// Best effort per-isolate rate limit; stale entries are swept so the map stays small.
+const lastReport = new Map();
+export function resetRateLimit() { lastReport.clear(); }
+function sweep(nowMs) {
+  for (const [k, t] of lastReport) if (nowMs - t >= MIN_GAP_MS) lastReport.delete(k);
+}
+
+function json(body, status = 200, extra = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...extra } });
+}
+const fail = (status, error) => json({ error }, status);
+
+async function readBody(request) {
+  const len = Number(request.headers.get('content-length'));
+  if (len > MAX_BODY) return null;
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength > MAX_BODY) return null;
+  try { return JSON.parse(new TextDecoder().decode(buf)); } catch { return null; }
+}
+
+function validReport(b) {
+  return b && typeof b === 'object' && b.v === 1 && SERVERS.includes(b.server)
+    && Number.isFinite(b.clientNow) && typeof b.clientNow === 'number'
+    && Array.isArray(b.items) && b.items.length <= MAX_ITEMS
+    && b.items.every((i) => i && typeof i.at === 'number' && typeof i.text === 'string');
+}
+
+async function report(request, env, now) {
+  if (request.method !== 'POST') return fail(405, 'method');
+  const body = await readBody(request);
+  if (!validReport(body)) return fail(400, 'bad request');
+
+  const nowMs = now();
+  const auth = await verifyCode(request.headers.get('authorization') ?? '', env.MOGUGI_PUBKEY_HEX, Math.floor(nowMs / 1000));
+  if (!auth.ok) return fail(401, auth.reason);
+  const banned = await env.DB.prepare('SELECT 1 AS x FROM banned WHERE user_id = ?').bind(auth.userId).first();
+  if (banned) return fail(403, 'banned');
+
+  sweep(nowMs);
+  if (lastReport.has(auth.userId)) return fail(429, 'too frequent');
+  lastReport.set(auth.userId, nowMs);
+
+  const res = await ingest(env.DB, {
+    server: body.server, userId: auth.userId, items: body.items,
+    offsetMs: nowMs - body.clientNow, nowMs, gacha,
+  });
+  const nextAfterSec = Number(env.UPLOAD_INTERVAL_SEC) > 0 ? Number(env.UPLOAD_INTERVAL_SEC) : 30;
+  return json({ ...res, nextAfterSec });
+}
+
+// Returns {args} or {error} after validating the shared query params.
+function parseQuery(path, q) {
+  const server = q.get('server') || null;
+  if (server && !SERVERS.includes(server)) return { error: 'server' };
+  const range = q.get('range') ?? 'all';
+  if (!RANGES.includes(range)) return { error: 'range' };
+  if (path === 'item') {
+    const name = q.get('item');
+    if (!name) return { error: 'item' };
+    return { args: { server, item: name, range } };
+  }
+  const kind = q.get('kind') || undefined;
+  if (kind && !KINDS.includes(kind)) return { error: 'kind' };
+  const sub = q.get('sub') || undefined;
+  if (path === 'stats') {
+    if (!kind) return { error: 'kind' };
+    return { args: { server, kind, sub, range } };
+  }
+  let before;
+  if (q.get('before')) {
+    before = Number(q.get('before'));
+    if (!Number.isFinite(before)) return { error: 'before' };
+  }
+  return { args: { server, kind, sub, before } };
+}
+
+const READERS = { feed, stats, item };
+
+async function read(request, env, ctx, now, cache, path) {
+  if (request.method !== 'GET') return fail(405, 'method');
+  const url = new URL(request.url);
+  const parsed = parseQuery(path, url.searchParams);
+  if (parsed.error) return fail(400, parsed.error);
+
+  const key = new Request(url.toString());
+  const hit = cache && await cache.match(key);
+  if (hit) return hit;
+
+  const data = await READERS[path](env.DB, { ...parsed.args, nowMs: now() });
+  const res = json(data, 200, { 'cache-control': 'public, max-age=60' });
+  if (cache) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
+export async function handleDrops(request, env, ctx, { now = Date.now, cache = globalThis.caches?.default } = {}) {
+  const path = new URL(request.url).pathname.replace(/^\/api\/drops\//, '');
+  if (path === 'report') return report(request, env, now);
+  if (path in READERS) return read(request, env, ctx, now, cache, path);
+  return fail(404, 'not found');
+}
