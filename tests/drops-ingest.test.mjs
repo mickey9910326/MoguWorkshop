@@ -13,10 +13,10 @@ const gacha = {
 };
 const T = Date.parse('2026-11-28T16:05:05+08:00');
 const NOW = T + 60_000;
-const GACHA = '矢代朋獲得精靈形象變換藥水(永恆太陽神)道具.';
-const DUNGEON = '凱一** 已從 格倫貝爾納 那獲得了 專用魔力賦予卷軸 - 斯奈塔 . (CHANNEL3)';
-const CRAFT = 'la** 已成功製作 靈魂解放者治癒魔杖 . (CHANNEL4)';
-const CHEST = '東蟲嚇草從箱子獲得專用魔力賦予卷軸 - 昏迷道具.';
+const GACHA = '範例玩家獲得精靈形象變換藥水(永恆太陽神)道具.';
+const DUNGEON = '測甲** 已從 格倫貝爾納 那獲得了 專用魔力賦予卷軸 - 斯奈塔 . (CHANNEL3)';
+const CRAFT = 'ab** 已成功製作 靈魂解放者治癒魔杖 . (CHANNEL4)';
+const CHEST = '示範角色從箱子獲得專用魔力賦予卷軸 - 昏迷道具.';
 
 const up = (db, userId, items, extra = {}) =>
   ingest(db, { server: '娜歐', userId, items, offsetMs: 0, nowMs: NOW, gacha, ...extra });
@@ -163,7 +163,7 @@ test('daily equals drops', async () => {
   const now = base + 3600_000;
   const mix = [
     { at: base - 9000, text: DUNGEON },
-    { at: base - 8000, text: '凱一** 已從 喀輪巴斯深淵 那獲得了 某物 . (CHANNEL1)' },
+    { at: base - 8000, text: '測甲** 已從 喀輪巴斯深淵 那獲得了 某物 . (CHANNEL1)' },
     { at: base - 7000, text: CRAFT },
     { at: base - 6000, text: CHEST },
     { at: base - 5000, text: GACHA },

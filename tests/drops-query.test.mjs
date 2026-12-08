@@ -97,7 +97,7 @@ test('item: only that item, ranges, server filter, hidden', async () => {
 
 test('maskName keeps the first code point and adds exactly three *', () => {
   assert.equal(maskName('奶茶'), '奶***');
-  assert.equal(maskName('凱一**'), '凱***');
+  assert.equal(maskName('測甲**'), '測***');
   assert.equal(maskName('A'), 'A***');
   assert.equal(maskName('𠮷野家'), '𠮷***');
   assert.equal(maskName('😀x'), '😀***');

@@ -50,7 +50,7 @@ test('idFromArg accepts an id or a url', () => {
 });
 
 const T0 = Date.parse('2026-12-01T12:00:00+08:00');
-const say = (n) => `矢代朋獲得${n}道具.`;
+const say = (n) => `範例玩家獲得${n}道具.`;
 
 test('resubSql re-assigns sub and rebuilds aggregates from visible rows only', async () => {
   const db = openTestDb();
@@ -62,7 +62,7 @@ test('resubSql re-assigns sub and rebuilds aggregates from visible rows only', a
   // Before the table exists everything is ungrouped.
   await ingest(db, { server: '娜歐', userId: 'u1', items, offsetMs: 0, nowMs: T0 + 3600_000, gacha: { boxes: [], manual: {} } });
   await db.prepare("UPDATE drops SET hidden = 1 WHERE at = ?").bind(T0 + 10 * 60_000).run();
-  await ingest(db, { server: '貝婷', userId: 'u1', items: [{ text: '凱一** 已成功製作 靈魂解放者治癒魔杖 . (CHANNEL4)', at: T0 }], offsetMs: 0, nowMs: T0 + 3600_000, gacha: { boxes: [], manual: {} } });
+  await ingest(db, { server: '貝婷', userId: 'u1', items: [{ text: '測甲** 已成功製作 靈魂解放者治癒魔杖 . (CHANNEL4)', at: T0 }], offsetMs: 0, nowMs: T0 + 3600_000, gacha: { boxes: [], manual: {} } });
 
   const manual = { aliases: { '特別版霜雪白兔舒適服裝(女性用)': '特別霜雪白兔舒適服裝(女性用)' }, items: {} };
   const sql = resubSql({ boxes: [box], manual });

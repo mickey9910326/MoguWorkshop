@@ -46,7 +46,7 @@ function setup() {
   return { db, cache, env, ctx, call };
 }
 
-const TEXT = '矢代朋獲得索菲毛線編織假髮(男性用)道具.';
+const TEXT = '範例玩家獲得索菲毛線編織假髮(男性用)道具.';
 function report(body, code = makeCode('42')) {
   return new Request('https://x.test/api/drops/report', {
     method: 'POST',
