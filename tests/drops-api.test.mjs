@@ -103,6 +103,7 @@ test('bad query params get 400', async () => {
   for (const q of [
     'feed?kind=abc', 'feed?server=台北', 'stats?kind=副本&range=1y', 'stats?range=7d', 'stats?kind=abc',
     'item?item=', 'item?server=娜歐', 'item?item=x&range=1y',
+    'feed?sub=B1', 'feed?limit=0', 'feed?limit=301', 'feed?limit=1.5', 'feed?limit=x',
   ]) {
     assert.equal((await call(new Request('https://x.test/api/drops/' + q))).status, 400, q);
   }
@@ -146,4 +147,16 @@ test('store errors become a JSON 503', async () => {
     assert.equal(res.headers.get('content-type'), 'application/json; charset=utf-8');
     assert.ok(!(await res.text()).includes('quota'));
   }
+});
+
+test('feed limit defaults to 300 and accepts 1..300', async () => {
+  const { call, db } = setup();
+  for (let i = 0; i < 40; i++) {
+    await db.prepare(`INSERT INTO drops (server, kind, sub, name, item, at, text) VALUES ('娜歐', '其他', '', 'p', 'x', ?, ?)`)
+      .bind(NOW - i * 1000, 't' + i).run();
+  }
+  const get = async (q) => (await call(new Request('https://x.test/api/drops/feed' + q))).json();
+  assert.equal((await get('')).length, 40);
+  assert.equal((await get('?limit=30')).length, 30);
+  assert.equal((await get('?limit=300')).length, 40);
 });

@@ -128,7 +128,7 @@ async function renderStats(route) {
   const [statRows, kindFeed, recent, boxList] = await Promise.all([
     api('stats', { ...base, sub, range: st.range }),
     kind === '製作' ? Promise.resolve([]) : api('feed', base),
-    api('feed', { ...base, sub }),
+    api('feed', { ...base, sub, limit: 30 }),
     boxes(),
   ]);
   const box = kind === '轉蛋' && sub !== '全部' ? boxList.find((b) => b.name === sub) : null;
@@ -159,7 +159,7 @@ async function renderStats(route) {
       share += officialNote(official, sTotalOf(official));
     }
   }
-  const recentCard = recent.length ? card(`<h2>近期上廣</h2>${feedTable(recent.slice(0, 30), { noKind: true })}`) : '';
+  const recentCard = recent.length ? card(`<h2>近期上廣</h2>${feedTable(recent, { noKind: true })}`) : '';
   return head + card(`<h2>出貨計算 <small>${e(SHARE_NOTE)}</small></h2>${share}`) + recentCard;
 }
 

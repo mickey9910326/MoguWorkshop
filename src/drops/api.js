@@ -8,6 +8,7 @@ const KINDS = ['副本', '轉蛋', '製作', '其他'];
 const RANGES = ['7d', '30d', 'all'];
 const MAX_BODY = 64 * 1024;
 const MAX_ITEMS = 200;
+const MAX_FEED = 300;
 const MIN_GAP_MS = 20_000;
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'x-robots-tag': 'noindex' };
 
@@ -75,6 +76,7 @@ function parseQuery(path, q) {
   const kind = q.get('kind') || undefined;
   if (kind && !KINDS.includes(kind)) return { error: 'kind' };
   const sub = q.get('sub') || undefined;
+  if (sub && !kind) return { error: 'sub' };
   if (path === 'stats') {
     if (!kind) return { error: 'kind' };
     return { args: { server, kind, sub, range } };
@@ -84,7 +86,12 @@ function parseQuery(path, q) {
     before = Number(q.get('before'));
     if (!Number.isFinite(before)) return { error: 'before' };
   }
-  return { args: { server, kind, sub, before } };
+  let limit = MAX_FEED;
+  if (q.get('limit')) {
+    limit = Number(q.get('limit'));
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_FEED) return { error: 'limit' };
+  }
+  return { args: { server, kind, sub, before, limit } };
 }
 
 const READERS = { feed, stats, item };
