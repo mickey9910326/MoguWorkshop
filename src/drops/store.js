@@ -72,3 +72,55 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
   if (stmts.length) await db.batch(stmts);
   return { accepted, dropped };
 }
+
+const COLS = 'at, server, kind, sub, name, item, channel';
+const RANGE_DAYS = { '7d': 7, '30d': 30 };
+
+// Appends optional equality filters; null/undefined values are skipped.
+function where(conds, args, filters) {
+  for (const [col, v] of filters) {
+    if (v != null) { conds.push(`${col} = ?`); args.push(v); }
+  }
+}
+
+function sinceDay(range, nowMs) {
+  return taipeiDay(nowMs - (RANGE_DAYS[range] - 1) * DAY);
+}
+
+export async function feed(db, { server = null, kind, sub, before, limit = 300 }) {
+  const conds = ['hidden = 0'];
+  const args = [];
+  where(conds, args, [['server', server], ['kind', kind], ['sub', sub]]);
+  if (before != null) { conds.push('at < ?'); args.push(before); }
+  const { results } = await db.prepare(
+    `SELECT ${COLS} FROM drops WHERE ${conds.join(' AND ')} ORDER BY at DESC LIMIT ?`,
+  ).bind(...args, limit).all();
+  return results;
+}
+
+export async function stats(db, { server = null, kind, sub, range, nowMs }) {
+  const conds = [];
+  const args = [];
+  where(conds, args, [['server', server], ['kind', kind], ['sub', sub]]);
+  const daily = range in RANGE_DAYS;
+  if (daily) { conds.push('day >= ?'); args.push(sinceDay(range, nowMs)); }
+  const { results } = await db.prepare(
+    `SELECT item, SUM(n) AS n, MAX(last_at) AS last_at FROM ${daily ? 'daily' : 'totals'}
+     WHERE ${conds.join(' AND ')} GROUP BY item ORDER BY n DESC, last_at DESC`,
+  ).bind(...args).all();
+  return results;
+}
+
+export async function item(db, { server = null, item: name, range = 'all', nowMs, limit = 300 }) {
+  const conds = ['hidden = 0', 'item = ?'];
+  const args = [name];
+  where(conds, args, [['server', server]]);
+  if (range in RANGE_DAYS) {
+    conds.push('at >= ?');
+    args.push(Date.parse(`${sinceDay(range, nowMs)}T00:00:00+08:00`));
+  }
+  const { results } = await db.prepare(
+    `SELECT ${COLS} FROM drops WHERE ${conds.join(' AND ')} ORDER BY at DESC LIMIT ?`,
+  ).bind(...args, limit).all();
+  return results;
+}
