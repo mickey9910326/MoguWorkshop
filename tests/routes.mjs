@@ -1,9 +1,9 @@
 export const HOST = 'mabinogi.elden-mogu.com';
 
 // The Worker may only own the site's own pages (with and without the trailing
-// slash) plus /_shared/*; everything else on the host belongs to the tunnel.
+// slash) plus /_shared/* and /api/drops/*; everything else on the host belongs to the tunnel.
 export function expectedRoutes(pagePaths) {
-  const set = new Set([`${HOST}/_shared/*`]);
+  const set = new Set([`${HOST}/_shared/*`, `${HOST}/api/drops/*`]);
   for (const p of pagePaths) {
     set.add(HOST + p);
     if (p !== '/' && p.endsWith('/')) set.add(HOST + p.slice(0, -1));

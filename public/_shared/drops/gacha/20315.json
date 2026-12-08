@@ -1,0 +1,729 @@
+{
+ "id": "20315",
+ "name": "艾莉娜經典箱子",
+ "url": "https://mabinogi-event.beanfun.com/EventAD/EventAD?EventADID=20315",
+ "start": "2026-10-29T07:00+08:00",
+ "end": "2026-11-26T07:00+08:00",
+ "items": [
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "性轉的特別艾莉娜經典服裝(女性用)",
+   "pct": 0.088
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "性轉的艾莉娜經典服裝(男性用)",
+   "pct": 0.1193
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "性轉的艾莉娜經典服裝(女性用)",
+   "pct": 0.1193
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "性轉的特別艾莉娜經典時髦服裝(男性用)",
+   "pct": 0.088
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "性轉的特別艾莉娜經典時髦服裝(女性用)",
+   "pct": 0.088
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "性轉的艾莉娜經典時髦服裝(男性用)",
+   "pct": 0.1193
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "性轉的艾莉娜經典時髦服裝(女性用)",
+   "pct": 0.1193
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "特別艾莉娜經典服裝(男性用)",
+   "pct": 0.088
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "特別艾莉娜經典服裝(女性用)",
+   "pct": 0.088
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "艾莉娜經典服裝(男性用)",
+   "pct": 0.1193
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "艾莉娜經典服裝(女性用)",
+   "pct": 0.1193
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別艾莉娜經典時髦服裝(男性用)",
+   "pct": 0.088
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別艾莉娜經典時髦服裝(女性用)",
+   "pct": 0.088
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "艾莉娜經典時髦服裝(男性用)",
+   "pct": 0.1193
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "艾莉娜經典時髦服裝(女性用)",
+   "pct": 0.1193
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "艾莉娜經典帽子",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "艾莉娜經典時髦帽子",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "艾莉娜經典手套(男性用)",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "艾莉娜經典手套(女性用)",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "性轉的艾莉娜經典手套(男性用)",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "性轉的艾莉娜經典手套(女性用)",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "艾莉娜經典靴子(男性用)",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "艾莉娜經典靴子(女性用)",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "性轉的艾莉娜經典靴子(男性用)",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "性轉的艾莉娜經典靴子(女性用)",
+   "pct": 0.1335
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "燦爛的艾莉娜經典長大衣",
+   "pct": 0.0994
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "純粹的艾莉娜經典長大衣",
+   "pct": 0.1477
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "墜落的艾莉娜經典長大衣",
+   "pct": 0.1477
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "清雅的艾莉娜經典長大衣",
+   "pct": 0.1477
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "優雅的艾莉娜經典長大衣",
+   "pct": 0.1477
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "燦爛的艾莉娜經典短外套",
+   "pct": 0.0994
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "純粹的艾莉娜經典短外套",
+   "pct": 0.1477
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "墜落的艾莉娜經典短外套",
+   "pct": 0.1477
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "清雅的艾莉娜經典短外套",
+   "pct": 0.1477
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "優雅的艾莉娜經典短外套",
+   "pct": 0.1477
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "艾莉娜經典破壞者弓外型卷軸",
+   "pct": 0.1562
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "艾莉娜經典冷漠破壞者弓外型卷軸",
+   "pct": 0.1562
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "艾莉娜經典破壞者弩外型卷軸",
+   "pct": 0.1562
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "艾莉娜經典冷漠破壞者弩外型卷軸",
+   "pct": 0.1562
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "艾莉娜經典高輪單車魔杖外型卷軸",
+   "pct": 0.1562
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "艾莉娜經典雙槍外型卷軸",
+   "pct": 0.1562
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別的夜之誓約西裝(男性用)",
+   "pct": 0.0795
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別的夜之誓約洋裝(女性用)",
+   "pct": 0.0795
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "夜之誓約西裝(男性用)",
+   "pct": 0.1051
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "夜之誓約洋裝(女性用)",
+   "pct": 0.1051
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "夜之誓約靴子(男性用)",
+   "pct": 0.0994
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "夜之誓約皮鞋(女性用)",
+   "pct": 0.0994
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "夜之誓約手部裝飾(男性用)",
+   "pct": 0.2556
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "夜之誓約手套(女性用)",
+   "pct": 0.2556
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "月蝕夜之誓約披風",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "清晨夜之誓約披風",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "黃昏夜之誓約披風",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "夢幻夜之誓約披風",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "月蝕夜之誓約背包",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "清晨夜之誓約背包",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "黃昏夜之誓約背包",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "夢幻夜之誓約背包",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "夜之誓約眼罩(臉部裝飾欄位專用)",
+   "pct": 0.568
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "夜之誓約光環",
+   "pct": 0.568
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "夜之誓約弓外型卷軸",
+   "pct": 0.8519
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "夜之誓約手把外型卷軸",
+   "pct": 0.8519
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(魂飛魄散)",
+   "pct": 0.8519
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(紅光閃電)",
+   "pct": 0.8519
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(光之粉末)",
+   "pct": 0.8519
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "霓虹暗忍長劍外型卷軸",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "霓虹暗忍手裏劍外型卷軸",
+   "pct": 0.426
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "闇黑之月盾牌鋼瓶外型卷軸",
+   "pct": 0.8519
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "馬戲團的豎琴",
+   "pct": 1.1359
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "馬戲團的鋼琴",
+   "pct": 1.1359
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "馬戲團的大提琴",
+   "pct": 1.1359
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "馬戲團的小提琴",
+   "pct": 1.1359
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "闇黑之月鎖鏈鐮刃外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "闇黑之月手裏劍外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "水上樂園水上摩托車外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場圓頂亭子",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場佛羅倫斯噴水池",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "左手撐頭姿勢卡片",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場優雅蓮花溫泉浴",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場優雅蓮花地毯(大型)",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "圓形帶線眼鏡(臉部裝飾欄位專用)",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "閃耀舞台表演耳環(臉部裝飾欄位專用)",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "銀白之梟鋼瓶外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "銀白之梟盾牌鋼瓶外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "月夜追擊者雙槍外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "暗黑領主手杖外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "閃耀舞台應援棒外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "西部執法者雙槍外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "銀白之梟單手劍外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "精靈形象變換藥水(靈魂的吶喊)",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "精靈形象變換藥水(煙燻雲彩)",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "精靈形象變換藥水(閃耀的泉水)",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "精靈形象變換藥水(花瓣)",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "精靈形象變換藥水(黑色尖刺)",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "精靈形象變換藥水(華麗的波動)",
+   "pct": 1.5761
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "羽毛筆雙手劍外型卷軸",
+   "pct": 1.5761
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "移動速度增加 40%藥水(30分鐘)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈鍊金術傷害增加藥水(2小時)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈物理攻擊力增加藥水(2小時)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈魔法攻擊力增加藥水(2小時)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈魔法施展速度增加藥水(2小時)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈音樂強化藥水(2小時)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "浪漫農場深海魚缸",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "浪漫農場閃亮的花朵(A類型)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "浪漫農場彩色玻璃",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "浪漫農場元素恢復裝置",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "浪漫農場鬱金香拱門與燈泡",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "惹人憐姿勢卡片",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "伸懶腰姿勢卡片",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "嘔吐姿勢卡片",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "練習簽名姿勢卡片",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "端莊姿勢卡片",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "臭屁姿勢卡片",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "露娜手指娃娃",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "潘手指娃娃",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "茉麗安手指娃娃",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "錫古手指娃娃",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "蝙蝠王冠(男性用)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "蝙蝠王冠(女性用)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "冰雪王冠(男性用)",
+   "pct": 1.6329
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "冰雪王冠(女性用)",
+   "pct": 1.6329
+  }
+ ]
+}

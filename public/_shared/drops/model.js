@@ -1,0 +1,189 @@
+// Pure page model for /drops/: no DOM, shared by the browser page and tests.
+
+import { escapeHtml } from '../mogugi/releases.js';
+
+export { escapeHtml };
+
+export const SHARE_NOTE = '占比是出貨次數/總廣播次數，非掉落率！';
+export const EMPTY_TEXT = '這個伺服器沒有紀錄';
+export const STAT_KINDS = [['副本', '副本'], ['轉蛋', '轉蛋'], ['製作', '道具製作']];
+export const RANGES = [['7d', '近 7 天'], ['30d', '近 30 天'], ['all', '全部']];
+
+const KINDS = ['副本', '轉蛋', '製作', '其他'];
+const UNGROUPED = '未分組';
+const e = escapeHtml;
+
+export function parseHash(hash) {
+  const feed = { view: 'feed' };
+  let parts;
+  try {
+    parts = String(hash ?? '').replace(/^#/, '').split('/').map(decodeURIComponent);
+  } catch {
+    return feed;
+  }
+  const [view, a, b] = parts;
+  if (view === 'stats') {
+    const out = { view };
+    if (a) out.kind = a;
+    if (a && b) out.sub = b;
+    return out;
+  }
+  if (view === 'item' && a) return { view, item: a };
+  return feed;
+}
+
+export function buildHash(s) {
+  const enc = (list) => '#' + list.map(encodeURIComponent).join('/');
+  if (s.view === 'stats') return enc(['stats', ...(s.kind ? [s.kind, ...(s.sub ? [s.sub] : [])] : [])]);
+  if (s.view === 'item') return enc(['item', s.item]);
+  return '#feed';
+}
+
+export function filterFeed(rows, { kind, sub, q } = {}) {
+  const needle = q ? q.toLowerCase() : '';
+  return rows.filter((r) => {
+    if (kind && kind !== '全部' && r.kind !== kind) return false;
+    if (sub && sub !== '全部' && r.sub !== sub) return false;
+    if (!needle) return true;
+    return [r.name, r.item, r.sub].some((x) => x && String(x).toLowerCase().includes(needle));
+  });
+}
+
+export function kindCounts(rows) {
+  const out = { 全部: rows.length };
+  for (const k of KINDS) out[k] = 0;
+  for (const r of rows) if (KINDS.includes(r.kind)) out[r.kind]++;
+  return out;
+}
+
+export function subCounts(rows, kind) {
+  const m = new Map();
+  for (const r of rows) if (r.kind === kind) m.set(r.sub, (m.get(r.sub) || 0) + 1);
+  return [...m].sort((a, b) => (a[0] === UNGROUPED) - (b[0] === UNGROUPED) || b[1] - a[1]);
+}
+
+const sGrade = (box) => (box?.items ?? []).filter((o) => o.grade === 'S');
+export const sTotalOf = (box) => sGrade(box).reduce((a, o) => a + o.pct, 0);
+
+// With official data, rows whose alias names an official S item count as that item;
+// the game's raw spelling stays on screen and both spellings merge into one row.
+export function shareRows(statsRows, official, aliases = {}) {
+  const sTotal = sTotalOf(official);
+  const byName = new Map(sGrade(official).map((o) => [o.item, o]));
+  let list = statsRows.map((r) => ({ item: r.item, n: r.n, last_at: r.last_at ?? null }));
+  if (official) {
+    const keyOf = (name) => {
+      const to = Object.hasOwn(aliases ?? {}, name) ? aliases[name] : null;
+      return to && byName.has(to) ? to : name;
+    };
+    const merged = new Map();
+    for (const r of list) {
+      const key = keyOf(r.item);
+      const cur = merged.get(key);
+      if (!cur) merged.set(key, { ...r, key });
+      else {
+        cur.n += r.n;
+        cur.last_at = Math.max(cur.last_at ?? 0, r.last_at ?? 0) || null;
+        if (cur.item === key && r.item !== key) cur.item = r.item;
+      }
+    }
+    list = [...merged.values()].sort((x, y) => y.n - x.n || (y.last_at ?? 0) - (x.last_at ?? 0));
+    for (const o of byName.values()) if (!merged.has(o.item)) list.push({ item: o.item, n: 0, last_at: null, key: o.item });
+  }
+  const total = list.reduce((a, r) => a + r.n, 0);
+  const max = Math.max(1, ...list.map((r) => r.n));
+  return list.map(({ key, ...r }) => {
+    const out = { ...r, pct: (total ? (r.n / total) * 100 : 0).toFixed(1) + '%', bar: (r.n / max) * 100 };
+    if (official) {
+      const o = byName.get(key);
+      out.offPct = o ? o.pct.toFixed(4) + '%' : '—';
+      out.offShare = o && sTotal ? ((o.pct / sTotal) * 100).toFixed(2) + '%' : '—';
+    }
+    return out;
+  });
+}
+
+// Taiwan is a fixed UTC+8, so shifting the instant avoids any dependence on the local TZ.
+const TW = 8 * 3600 * 1000;
+const p2 = (n) => String(n).padStart(2, '0');
+function twParts(ms) {
+  const d = new Date(ms + TW);
+  return { y: d.getUTCFullYear(), mo: p2(d.getUTCMonth() + 1), d: p2(d.getUTCDate()), h: p2(d.getUTCHours()), mi: p2(d.getUTCMinutes()) };
+}
+
+export function fmtTime(ms) {
+  const t = twParts(ms);
+  return `${t.mo}/${t.d} ${t.h}:${t.mi}`;
+}
+
+const dayOf = (iso) => {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return '';
+  const t = twParts(ms);
+  return `${t.mo}/${t.d}`;
+};
+
+export function endLabel(box) {
+  const d = box?.end ? dayOf(box.end) : '';
+  return d ? `${d} 截止` : '';
+}
+
+function periodOf(box) {
+  const f = (iso) => {
+    const ms = Date.parse(iso);
+    if (Number.isNaN(ms)) return '';
+    const t = twParts(ms);
+    return `${t.y}/${t.mo}/${t.d} ${t.h}:${t.mi}`;
+  };
+  const a = box.start ? f(box.start) : '';
+  const b = box.end ? f(box.end) : '';
+  return a && b ? `${a} ~ ${b}` : a || b;
+}
+
+export function officialNote(box, sTotal) {
+  const safe = /^https?:\/\//i.test(String(box.url ?? ''));
+  const label = '官方機率頁';
+  const src = safe ? `<a href="${e(box.url)}" target="_blank" rel="noopener">${label}</a>` : label;
+  const period = periodOf(box);
+  return `<p class="note">官方機率取自${src}${period ? `（${e(period)}）` : ''}。只有 S 級會上廣，官方占比＝官方機率 ÷ S 級機率總和（${Number(sTotal).toFixed(4)}%），可以跟占比直接比。</p>`;
+}
+
+const link = (href, txt) => `<a href="${e(href)}">${e(txt)}</a>`;
+const itemLink = (item) => link(buildHash({ view: 'item', item }), item);
+
+function sourceHtml(r) {
+  if (r.kind === '副本') return link(buildHash({ view: 'stats', kind: '副本', sub: r.sub }), r.sub);
+  if (r.kind === '轉蛋') {
+    return r.sub === UNGROUPED || !r.sub
+      ? `<span class="src">${UNGROUPED}</span>`
+      : link(buildHash({ view: 'stats', kind: '轉蛋', sub: r.sub }), r.sub);
+  }
+  if (r.kind === '其他') return '<span class="src">開箱</span>';
+  return '';
+}
+
+export function feedRowHtml(r) {
+  return `<tr><td class="t">${fmtTime(r.at)}</td><td><span class="k ${e(r.kind)}">${e(r.kind)}</span></td>`
+    + `<td><span class="who">${e(r.name ?? '')}</span></td><td>${itemLink(r.item)}</td>`
+    + `<td class="src-col">${sourceHtml(r)}</td><td class="ch">${r.channel ? 'CH' + e(r.channel) : ''}</td></tr>`;
+}
+
+export function itemLineHtml({ rows, kind, map }) {
+  if (!rows.length) return '';
+  let src = '';
+  if (kind === '轉蛋' && map) {
+    const end = endLabel(map);
+    src = link(buildHash({ view: 'stats', kind, sub: map.name }), map.name) + (end ? `（${e(end)}）` : '');
+  } else if (kind === '副本' || kind === '轉蛋') {
+    const counts = new Map();
+    for (const r of rows) if (r.sub) counts.set(r.sub, (counts.get(r.sub) || 0) + 1);
+    src = [...counts].sort((a, b) => (a[0] === UNGROUPED) - (b[0] === UNGROUPED) || b[1] - a[1])
+      .map(([s]) => (s === UNGROUPED ? UNGROUPED : link(buildHash({ view: 'stats', kind, sub: s }), s))).join('、');
+  }
+  const last = Math.max(...rows.map((r) => r.at));
+  return `<p class="itemline">${src ? `來自 ${src} · ` : ''}最近一次 ${fmtTime(last)}</p>`;
+}
+
+export function emptyHtml(server) {
+  return `<div class="empty" data-server="${e(server ?? '')}">${EMPTY_TEXT}</div>`;
+}
