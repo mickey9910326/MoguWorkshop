@@ -106,7 +106,9 @@ test('bad query params get 400', async () => {
   ]) {
     assert.equal((await call(new Request('https://x.test/api/drops/' + q))).status, 400, q);
   }
-  assert.equal((await call(new Request('https://x.test/api/drops/nope'))).status, 404);
+  for (const n of ['nope', 'toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+    assert.equal((await call(new Request('https://x.test/api/drops/' + n))).status, 404, n);
+  }
 });
 
 test('GET responses are cached 60s and noindex', async () => {
@@ -132,4 +134,16 @@ test('worker routes non-api paths to ASSETS', async () => {
   assert.equal(await res.text(), 'asset /drops/');
   const api = await worker.fetch(new Request('https://x.test/api/drops/nope'), { ...env, DB: openTestDb() }, { waitUntil() {} });
   assert.equal(api.status, 404);
+});
+
+test('store errors become a JSON 503', async () => {
+  const t = setup();
+  t.env.DB = { prepare() { throw new Error('D1 quota'); } };
+  for (const req of [new Request('https://x.test/api/drops/feed'), report(good())]) {
+    const res = await t.call(req);
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex');
+    assert.equal(res.headers.get('content-type'), 'application/json; charset=utf-8');
+    assert.ok(!(await res.text()).includes('quota'));
+  }
 });

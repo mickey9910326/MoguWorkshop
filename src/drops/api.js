@@ -107,7 +107,11 @@ async function read(request, env, ctx, now, cache, path) {
 
 export async function handleDrops(request, env, ctx, { now = Date.now, cache = globalThis.caches?.default } = {}) {
   const path = new URL(request.url).pathname.replace(/^\/api\/drops\//, '');
-  if (path === 'report') return report(request, env, now);
-  if (path in READERS) return read(request, env, ctx, now, cache, path);
-  return fail(404, 'not found');
+  try {
+    if (path === 'report') return await report(request, env, now);
+    if (Object.hasOwn(READERS, path)) return await read(request, env, ctx, now, cache, path);
+    return fail(404, 'not found');
+  } catch {
+    return fail(503, 'unavailable');
+  }
 }
