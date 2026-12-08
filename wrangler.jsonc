@@ -9,6 +9,7 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/drops/*"]
   },
+  "observability": { "enabled": true },
   "workers_dev": true,
   "d1_databases": [
     { "binding": "DB", "database_name": "moguworkshop-drops", "database_id": "6f0f89cb-55aa-42b5-b07c-f4f1b434976f", "migrations_dir": "migrations" }
