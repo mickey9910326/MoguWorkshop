@@ -114,7 +114,7 @@ test('bad query params get 400', async () => {
 
 test('GET responses are cached 60s and noindex', async () => {
   const { call, cache } = setup();
-  const url = 'https://x.test/api/drops/feed?server=' + encodeURIComponent('娜歐');
+  const url = 'https://x.test/api/drops/feed?server=' + encodeURIComponent('娜歐') + '&limit=300'; // canonical key form
   const res = await call(new Request(url));
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'public, max-age=60');
@@ -159,4 +159,20 @@ test('feed limit defaults to 300 and accepts 1..300', async () => {
   assert.equal((await get('')).length, 40);
   assert.equal((await get('?limit=30')).length, 30);
   assert.equal((await get('?limit=300')).length, 40);
+});
+
+test('cache key ignores unknown params and param order', async () => {
+  const { call, cache } = setup();
+  const base = 'https://x.test/api/drops/';
+  const variants = [
+    'feed?server=娜歐&kind=副本', 'feed?kind=副本&server=娜歐', 'feed?server=娜歐&kind=副本&x=1', 'feed?_=123&kind=副本&server=娜歐',
+    'stats?range=7d&kind=副本', 'stats?kind=副本&range=7d&zzz=9',
+    'item?item=abc', 'item?range=all&item=abc&r=1',
+  ];
+  for (const v of variants) assert.equal((await call(new Request(base + encodeURI(v)))).status, 200, v);
+  assert.deepEqual([...cache.m.keys()].map(decodeURIComponent).sort(), [
+    base + 'feed?server=娜歐&kind=副本&limit=300',
+    base + 'item?item=abc&range=all',
+    base + 'stats?kind=副本&range=7d',
+  ]);
 });

@@ -95,6 +95,18 @@ function parseQuery(path, q) {
 }
 
 const READERS = { feed, stats, item };
+const KEY_ORDER = {
+  feed: ['server', 'kind', 'sub', 'before', 'limit'],
+  stats: ['server', 'kind', 'sub', 'range'],
+  item: ['server', 'item', 'range'],
+};
+
+// Cache key from validated params in a fixed order, so unknown or reordered params share one entry.
+function cacheKey(url, path, args) {
+  const key = new URL(url.origin + url.pathname);
+  for (const k of KEY_ORDER[path]) if (args[k] != null) key.searchParams.set(k, String(args[k]));
+  return new Request(key.toString());
+}
 
 async function read(request, env, ctx, now, cache, path) {
   if (request.method !== 'GET') return fail(405, 'method');
@@ -102,7 +114,7 @@ async function read(request, env, ctx, now, cache, path) {
   const parsed = parseQuery(path, url.searchParams);
   if (parsed.error) return fail(400, parsed.error);
 
-  const key = new Request(url.toString());
+  const key = cacheKey(url, path, parsed.args);
   const hit = cache && await cache.match(key);
   if (hit) return hit;
 
