@@ -1,0 +1,735 @@
+{
+ "id": "20413",
+ "name": "索菲毛線編織箱子",
+ "url": "https://mabinogi-event.beanfun.com/EventAD/EventAD?EventADID=20413",
+ "start": "2026-11-12T07:00+08:00",
+ "end": "2026-12-10T07:00+08:00",
+ "items": [
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別索菲毛線編織服裝(男性用)",
+   "pct": 0.0991
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別索菲毛線編織服裝(女性用)",
+   "pct": 0.0991
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別索菲毛線編織風格服裝(男性用)",
+   "pct": 0.0991
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別索菲毛線編織風格服裝(女性用)",
+   "pct": 0.0991
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "索菲毛線編織服裝(男性用)",
+   "pct": 0.1118
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "索菲毛線編織服裝(女性用)",
+   "pct": 0.1118
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "索菲毛線編織風格服裝(男性用)",
+   "pct": 0.1118
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "索菲毛線編織風格服裝(女性用)",
+   "pct": 0.1118
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "索菲毛線編織假髮(男性用)",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "索菲毛線編織假髮(女性用)",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "索菲毛線編織手部裝飾(男性用)",
+   "pct": 0.1246
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "索菲毛線編織手部裝飾(女性用)",
+   "pct": 0.1246
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "索菲毛線編織鞋子(男性用)",
+   "pct": 0.1246
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "索菲毛線編織鞋子(女性用)",
+   "pct": 0.1246
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "燦爛的索菲毛線編織兔子外套",
+   "pct": 0.1118
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "純粹的索菲毛線編織兔子外套",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "黑暗的索菲毛線編織兔子外套",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "端莊的索菲毛線編織兔子外套",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "可愛的索菲毛線編織兔子外套",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "燦爛的索菲毛線編織熊外套",
+   "pct": 0.1118
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "純粹的索菲毛線編織熊外套",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "黑暗的索菲毛線編織熊外套",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "端莊的索菲毛線編織熊外套",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "可愛的索菲毛線編織熊外套",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "索菲毛線編織貓咪里拉琴外型卷軸",
+   "pct": 0.1374
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "索菲毛線編織風格貓咪里拉琴外型卷軸",
+   "pct": 0.1374
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "索菲毛線編織貓咪騎槍外型卷軸",
+   "pct": 0.1374
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "索菲毛線編織風格貓咪騎槍外型卷軸",
+   "pct": 0.1374
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "偉大的索菲毛線編織盾牌外型卷軸",
+   "pct": 0.1374
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "墜落的索菲毛線編織盾牌外型卷軸",
+   "pct": 0.1374
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "純粹的索菲毛線編織盾牌外型卷軸",
+   "pct": 0.1374
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "優雅的索菲毛線編織盾牌外型卷軸",
+   "pct": 0.1374
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "華麗的索菲毛線編織盾牌外型卷軸",
+   "pct": 0.1374
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "技巧的魔力賦予卷軸兌換券",
+   "pct": 0.0799
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "清雅的魔力賦予卷軸兌換券",
+   "pct": 0.0799
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "輕聲細語魔力賦予卷軸兌換券",
+   "pct": 0.0799
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "音樂家魔力賦予卷軸兌換券",
+   "pct": 0.0799
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別覆盆子洋裝(女性用)",
+   "pct": 0.1182
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別覆盆子泡泡袖洋裝(女性用)",
+   "pct": 0.1246
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別藍莓上衣(男性用)",
+   "pct": 0.1246
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別藍莓南瓜短版上衣(男性用)",
+   "pct": 0.131
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "休閒吊帶約會服裝(男性用)",
+   "pct": 0.1438
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "休閒兔兔背包約會服裝(女性用)",
+   "pct": 0.131
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "精靈形象變換藥水(永恆太陽神)",
+   "pct": 0.1246
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "精靈形象變換藥水(月下的一閃)",
+   "pct": 0.1246
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "精靈形象變換藥水(極瞬反應)",
+   "pct": 0.1246
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "龐克夜叉格鬥鐮刀外型卷軸",
+   "pct": 0.1118
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "秘密森林花束雙手劍外型卷軸",
+   "pct": 0.1118
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "珠寶君主弓外型卷軸",
+   "pct": 0.1118
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "漂泊北方狼族騎槍外型卷軸",
+   "pct": 0.1118
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "覆盆子洋裝(女性用)",
+   "pct": 1.2142
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "覆盆子泡泡袖洋裝(女性用)",
+   "pct": 1.2142
+  },
+  {
+   "grade": "A",
+   "category": "標準",
+   "item": "藍莓上衣(男性用)",
+   "pct": 1.0544
+  },
+  {
+   "grade": "A",
+   "category": "標準",
+   "item": "藍莓南瓜短版上衣(男性用)",
+   "pct": 1.2142
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "覆盆子緞帶裝飾雙馬尾假髮(女性用)",
+   "pct": 1.1184
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "覆盆子雙馬尾假髮(女性用)",
+   "pct": 1.1184
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "藍莓貝雷帽與鮑伯假髮(男性用)",
+   "pct": 1.1184
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "藍莓鮑伯假髮(男性用)",
+   "pct": 1.1184
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "覆盆子靴子(女性用)",
+   "pct": 1.0225
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "藍莓短靴(男性用)",
+   "pct": 1.2142
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "休閒約會服裝(男性用)",
+   "pct": 1.0225
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "休閒約會服裝(女性用)",
+   "pct": 1.1184
+  },
+  {
+   "grade": "A",
+   "category": "標準",
+   "item": "休閒約會手錶",
+   "pct": 1.2142
+  },
+  {
+   "grade": "A",
+   "category": "標準",
+   "item": "休閒約會夜光手環",
+   "pct": 1.2142
+  },
+  {
+   "grade": "A",
+   "category": "標準",
+   "item": "休閒約會運動鞋",
+   "pct": 1.2142
+  },
+  {
+   "grade": "A",
+   "category": "標準",
+   "item": "休閒約會夜光髮箍",
+   "pct": 1.1184
+  },
+  {
+   "grade": "A",
+   "category": "標準",
+   "item": "休閒約會兔兔髮箍",
+   "pct": 1.1184
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "水果串騎槍外型卷軸",
+   "pct": 0.6391
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "現代都會風拳套外型卷軸",
+   "pct": 0.8947
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "玩具勁弩外型卷軸",
+   "pct": 0.8947
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "恩雅模型",
+   "pct": 0.6391
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "黛伊爾布拉模型",
+   "pct": 0.6391
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "桐木伽耶琴椅子",
+   "pct": 1.0225
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "浪漫陽台",
+   "pct": 1.1184
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(天降審判)",
+   "pct": 0.6391
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(藍光閃電)",
+   "pct": 0.6391
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(華麗的星星之門)",
+   "pct": 0.8947
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "東方照明椅子",
+   "pct": 1.374
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "攝影棚場景住宅治裝室",
+   "pct": 1.374
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "國家高級學院分組書桌(4人)",
+   "pct": 1.374
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "寒霜巨劍外型卷軸",
+   "pct": 1.374
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "海洋水手的緞帶裝飾盾牌外型卷軸",
+   "pct": 1.4379
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "龐克狂徒手把外型卷軸",
+   "pct": 1.4379
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "邪惡兔兔弩外型卷軸",
+   "pct": 1.4379
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "魔法戰隊集魔杖外型卷軸",
+   "pct": 1.4379
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "艾頓第2稱號取得券",
+   "pct": 1.4379
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "腓力特第2稱號取得券",
+   "pct": 1.4379
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "震動的提升翅膀",
+   "pct": 1.1184
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "可愛的馬戲團翅膀",
+   "pct": 1.1184
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "優雅的馬戲團翅膀",
+   "pct": 1.1184
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "純白夜叉翅膀",
+   "pct": 1.1184
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場大型簡易椅子(Ｄ類型)",
+   "pct": 1.374
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "亞特模型",
+   "pct": 1.374
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場波西亞的家",
+   "pct": 1.374
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "充滿浪漫農場拉狄卡的大廳中央階梯",
+   "pct": 1.5976
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "卡泰爾特別模型",
+   "pct": 1.5976
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "移動速度增加40%藥水(30分鐘)",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈鍊金術傷害增加藥水(2小時)",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈物理攻擊力增加藥水(2小時)",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈魔法攻擊力增加藥水(2小時)",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈魔法施展速度增加藥水(2小時)",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈音樂強化藥水(2小時)",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "天使的芭蕾模型",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "浪漫農場古典東方牆壁",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "浪漫農場幽靜水道C類型",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "元素恢復裝置",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "月夜追擊者的工坊",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "布魯森化妝鋼琴",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "流浪劇團的電子吉他",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "復原修練藥水",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "連續技能 : 翻筋斗修練藥水",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "連續技能 : 狂暴拳擊技能修練藥水",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "信念解放技能修練藥水",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "手裏劍爆破修練藥水",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "幕後操作修練藥水",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "手裏劍暴風修練藥水",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "雙手托腮姿勢卡片",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "招攬客人姿勢卡片",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "準備工作姿勢卡片",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "舉手應援姿勢卡片",
+   "pct": 1.6296
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "瞄準姿勢卡片",
+   "pct": 1.6296
+  }
+ ]
+}
