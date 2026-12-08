@@ -47,7 +47,7 @@ test('new drop writes drops, report, daily, totals', async () => {
   assert.equal(d[0].at, T);
   assert.equal(d[0].server, '娜歐');
   const rep = await one(db, 'SELECT * FROM reports');
-  assert.deepEqual(rep, { drop_id: d[0].id, user_id: 'A' });
+  assert.deepEqual(rep, { drop_id: d[0].id, user_id: 'A', at: NOW });
   const day = await one(db, 'SELECT * FROM daily');
   assert.deepEqual(day, { server: '娜歐', kind: '轉蛋', sub: '甲箱', item: '精靈形象變換藥水(永恆太陽神)', day: '2026-11-28', n: 1, last_at: T });
   const tot = await one(db, 'SELECT * FROM totals');
@@ -272,4 +272,29 @@ test('interleaved same-text pairs stay two drops with two reporters each', async
   assert.equal((await one(raw, 'SELECT COUNT(*) c FROM reports')).c, 4);
   assert.equal((await one(raw, 'SELECT SUM(n) n FROM daily')).n, 2);
   assert.equal((await one(raw, 'SELECT SUM(n) n FROM totals')).n, 2);
+});
+
+test('a user creates at most 150 new drops per hour; matches still count', async () => {
+  const db = openTestDb();
+  const fake = (p, i) => ({ at: T - i * 10, text: `${p}${i}獲得精靈形象變換藥水(永恆太陽神)道具.` });
+  await up(db, 'B', [{ at: T, text: DUNGEON }]);
+  const r1 = await up(db, 'A', Array.from({ length: 140 }, (_, i) => fake('p', i)));
+  assert.deepEqual(r1, { accepted: 140, dropped: 0 });
+  const r2 = await up(db, 'A', [{ at: T + 300, text: DUNGEON }, ...Array.from({ length: 20 }, (_, i) => fake('q', i))],
+    { nowMs: NOW + 30_000 });
+  assert.deepEqual(r2, { accepted: 11, dropped: 10 });
+  assert.equal((await one(db, "SELECT COUNT(*) c FROM reports WHERE user_id = 'A' AND at IS NOT NULL")).c, 150);
+  assert.equal((await one(db, "SELECT reporters FROM drops WHERE kind = '副本'")).reporters, 2);
+  assert.equal((await one(db, 'SELECT SUM(n) n FROM totals')).n, 151);
+  const later = await up(db, 'A', [fake('r', 0)], { nowMs: NOW + 3600_000 });
+  assert.deepEqual(later, { accepted: 1, dropped: 0 });
+});
+
+test('texts over 200 characters are dropped', async () => {
+  const db = openTestDb();
+  const tail = '獲得精靈形象變換藥水(永恆太陽神)道具.';
+  const ok = 'a'.repeat(200 - tail.length) + tail;
+  const r = await up(db, 'A', [{ at: T, text: ok }, { at: T, text: 'b' + ok }]);
+  assert.deepEqual(r, { accepted: 1, dropped: 1 });
+  assert.equal((await one(db, 'SELECT length(text) n FROM drops')).n, 200);
 });

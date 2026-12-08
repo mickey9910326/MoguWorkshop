@@ -3,7 +3,10 @@ import { classify } from './parse.js';
 import { boxOf } from './gacha.js';
 
 const WINDOW = 2000;
-const DAY = 24 * 3600_000;
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+const MAX_TEXT = 200;
+export const NEW_PER_HOUR = 150;
 const TAIPEI = 8 * 3600_000;
 
 export function taipeiDay(ms) {
@@ -11,7 +14,10 @@ export function taipeiDay(ms) {
 }
 
 // Texts travel as one JSON parameter (json_each) so a batch never hits D1's 100-bind limit.
-const CANDIDATES = `SELECT d.id, d.text, d.at, d.reporters, r.user_id IS NOT NULL AS mine
+// The first (id NULL) row carries how many drops this user created in the last hour.
+const CANDIDATES = `SELECT NULL AS id, NULL AS text, NULL AS at, COUNT(*) AS reporters, 0 AS mine
+  FROM reports WHERE user_id = ? AND at > ?
+  UNION ALL SELECT d.id, d.text, d.at, d.reporters, r.user_id IS NOT NULL AS mine
   FROM drops d LEFT JOIN reports r ON r.drop_id = d.id AND r.user_id = ?
   WHERE d.server = ? AND d.text IN (SELECT value FROM json_each(?)) AND d.at BETWEEN ? AND ?`;
 
@@ -28,19 +34,20 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
     const text = typeof it?.text === 'string' ? it.text.trim() : '';
     const at = Number(it?.at) + offsetMs;
     const c = text && classify(text);
-    if (!c || !Number.isFinite(at) || at > nowMs || at < nowMs - DAY) dropped++;
+    if (!c || text.length > MAX_TEXT || !Number.isFinite(at) || at > nowMs || at < nowMs - DAY) dropped++;
     else rows.push({ text, at, c });
   }
-  const accepted = rows.length;
-  if (!accepted) return { accepted, dropped };
+  if (!rows.length) return { accepted: 0, dropped };
   rows.sort((a, b) => a.at - b.at);
 
   const texts = [...new Set(rows.map((r) => r.text))];
   const { results } = await db.prepare(CANDIDATES)
-    .bind(userId, server, JSON.stringify(texts), rows[0].at - WINDOW, rows[rows.length - 1].at + WINDOW)
+    .bind(userId, nowMs - HOUR, userId, server, JSON.stringify(texts), rows[0].at - WINDOW, rows[rows.length - 1].at + WINDOW)
     .all();
+  let budget = NEW_PER_HOUR;
   const byText = new Map();
   for (const d of results) {
+    if (d.id == null) { budget -= d.reporters; continue; }
     if (!byText.has(d.text)) byText.set(d.text, []);
     byText.get(d.text).push({ ...d, used: false });
   }
@@ -62,6 +69,8 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
       }
       continue;
     }
+    if (budget <= 0) { dropped++; continue; }
+    budget--;
     const sub = c.kind === '副本' ? c.boss : c.kind === '轉蛋' ? boxOf(gacha, c.item, at) : '';
     const fresh = [server, text, at - WINDOW, at + WINDOW, JSON.stringify(cands.filter((d) => d.id).map((d) => d.id)), userId];
     // One D1 batch is one transaction: the insert is skipped if a concurrent upload already wrote
@@ -69,7 +78,7 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
     q(`INSERT INTO drops (server, kind, sub, name, item, channel, at, text)
       SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM drops d WHERE ${FRESH})`,
     server, c.kind, sub, c.name, c.item, c.channel ?? null, at, text, ...fresh);
-    q('INSERT INTO reports (drop_id, user_id) SELECT last_insert_rowid(), ? WHERE changes() = 1', userId);
+    q('INSERT INTO reports (drop_id, user_id, at) SELECT last_insert_rowid(), ?, ? WHERE changes() = 1', userId, nowMs);
     q(`INSERT INTO daily (server, kind, sub, item, day, n, last_at) SELECT ?, ?, ?, ?, ?, 1, ? WHERE changes() = 1
       ON CONFLICT (server, kind, sub, item, day) DO UPDATE SET n = n + 1, last_at = max(last_at, excluded.last_at)`,
     server, c.kind, sub, c.item, taipeiDay(at), at);
@@ -86,7 +95,7 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
     byText.set(text, cands);
   }
   if (stmts.length) await db.batch(stmts);
-  return { accepted, dropped };
+  return { accepted: items.length - dropped, dropped };
 }
 
 const COLS = 'at, server, kind, sub, name, item, channel';
