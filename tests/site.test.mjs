@@ -15,6 +15,9 @@ export const ALLOWED_ORIGIN_PATHS = [];
 
 const FOOTER = '魔古工坊 ‧ 非官方玩家工具，與遊戲營運商無關';
 
+// Pages reachable only by typing the URL until launch: no nav item, so em-nav may name none.
+export const UNLISTED_PAGES = ['/drops/'];
+
 function htmlFiles(dir = PUBLIC) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
@@ -44,7 +47,7 @@ function readRoutes() {
 }
 
 test('there are pages to check', () => {
-  assert.deepEqual(pages.map((p) => p.path).sort(), ['/', '/doll/', '/mabilat/', '/mogugi/']);
+  assert.deepEqual(pages.map((p) => p.path).sort(), ['/', '/doll/', '/drops/', '/mabilat/', '/mogugi/']);
 });
 
 test('every page loads theme.js synchronously before site.css, and nav.js as module', () => {
@@ -62,7 +65,8 @@ test('every page has exactly one <em-nav current> naming a nav item', () => {
   for (const { path, html } of pages) {
     const found = [...html.matchAll(/<em-nav current="([^"]*)">/g)].map((m) => m[1]);
     assert.equal(found.length, 1, `${path}: one em-nav`);
-    assert.ok(ids.includes(found[0]), `${path}: em-nav current="${found[0]}"`);
+    if (UNLISTED_PAGES.includes(path)) assert.equal(found[0], '', `${path}: unlisted page marks no nav item`);
+    else assert.ok(ids.includes(found[0]), `${path}: em-nav current="${found[0]}"`);
   }
 });
 
@@ -215,6 +219,42 @@ test('mabilat page content is in the HTML', () => {
   for (const id of ['timeline', 'tl-chart', 'peaks', 'events']) assert.doesNotMatch(html, new RegExp(`id="${id}"`));
   assert.doesNotMatch(html, /爆PING 時間軸|爆PING 紀錄|連線事件/);
   assert.ok(html.includes('<noscript>'), 'says it needs JS');
+});
+
+test('drops page content is in the HTML', () => {
+  const html = pages.find((p) => p.path === '/drops/').html;
+  const desc = '瑪奇台服的副本、轉蛋、製作等全服上廣紀錄，由 mogugi 使用者回報。';
+  for (const text of [
+    '<title>出貨紀錄‧魔古工坊</title>',
+    '<em-nav current="">',
+    '<meta name="robots" content="noindex">',
+    `<meta name="description" content="${desc}">`,
+    `<meta property="og:description" content="${desc}">`,
+    '<meta property="og:title" content="出貨紀錄‧魔古工坊">',
+    '<h1>出貨紀錄</h1>',
+    '<p class="lead">瑪奇台服的副本、轉蛋、製作等全服上廣，由開啟「貢獻資料」的 mogugi 使用者回報。名字照遊戲上廣原樣顯示。</p>',
+    '<link rel="stylesheet" href="/_shared/drops/drops.css">',
+    '<script type="module" src="/_shared/drops/page.js"></script>',
+    '<a data-v="feed" href="#feed">最新</a>', '<a data-v="stats" href="#stats">統計</a>',
+  ]) assert.ok(html.includes(text), `drops: ${text}`);
+  assert.ok(!html.includes('公告'), 'drops: says 上廣, never 公告');
+  assert.ok(html.includes('<noscript>'), 'says it needs JS');
+});
+
+test('drops page JS and CSS never say 公告 and the page script uses the model', () => {
+  for (const f of ['page.js', 'drops.css']) {
+    const src = readFileSync(join(PUBLIC, '_shared', 'drops', f), 'utf8');
+    assert.ok(!src.includes('公告'), `${f}: no 公告`);
+  }
+  const page = readFileSync(join(PUBLIC, '_shared', 'drops', 'page.js'), 'utf8');
+  assert.match(page, /from '\.\/model\.js'/);
+});
+
+test('drops stays unlisted: noindex header, not in the nav, not linked from home', () => {
+  const headers = readFileSync(join(PUBLIC, '_headers'), 'utf8');
+  assert.match(headers, /^\/drops\/\*\r?\n[ \t]+X-Robots-Tag: noindex\s*$/m);
+  assert.ok(!NAV_ITEMS.some((i) => i.href.includes('/drops')), 'no nav item');
+  assert.ok(!pages.find((p) => p.path === '/').html.includes('/drops/'), 'home does not link it');
 });
 
 test('routeProblems rejects a wildcard under /mabilat/', () => {

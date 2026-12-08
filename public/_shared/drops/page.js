@@ -1,0 +1,247 @@
+// /drops/ 出貨紀錄: hash-routed views over /api/drops/*; all markup helpers come from model.js.
+import {
+  escapeHtml as e, SHARE_NOTE, STAT_KINDS, RANGES, parseHash, buildHash, filterFeed, kindCounts, subCounts,
+  shareRows, officialNote, feedRowHtml, itemLineHtml, emptyHtml, fmtTime,
+} from './model.js';
+
+const SERVERS = ['全部', '娜歐', '貝婷', '愛麗沙'];
+const FEED_KINDS = ['全部', '副本', '轉蛋', '製作', '其他'];
+const UNGROUPED = '未分組';
+const PAGE = 300;
+const TTL = 60_000;
+
+const st = { server: '全部', range: '30d', kind: '全部', sub: '全部', q: '' };
+const feedData = { server: null, rows: [], done: false, loading: false };
+let token = 0;
+
+const $ = (s) => document.querySelector(s);
+const view = () => $('#view');
+
+// Small in-page cache so switching back and forth does not refetch within the edge cache window.
+const cache = new Map();
+async function getJSON(url) {
+  const hit = cache.get(url);
+  if (hit && Date.now() - hit.t < TTL) return hit.p;
+  const p = fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return r.json();
+  });
+  cache.set(url, { t: Date.now(), p });
+  p.catch(() => cache.delete(url));
+  return p;
+}
+
+function api(path, params) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v != null && v !== '' && v !== '全部') q.set(k, v);
+  const s = q.toString();
+  return getJSON(`/api/drops/${path}${s ? '?' + s : ''}`);
+}
+
+let boxesP = null;
+function boxes() {
+  boxesP ??= getJSON('/_shared/drops/gacha/index.json').then((j) => (Array.isArray(j.boxes) ? j.boxes : [])).catch(() => []);
+  return boxesP;
+}
+function boxDetail(box) {
+  return getJSON(`/_shared/drops/gacha/${encodeURIComponent(box.id)}.json`).catch(() => null);
+}
+
+// ---- markup helpers (all text goes through e()) ----
+
+function seg(act, items, cur, cls = '') {
+  return `<div class="seg${cls}" role="group">${items.map(([v, label, n]) =>
+    `<button type="button" class="${v === cur ? 'on' : ''}" data-act="${act}" data-v="${e(v)}" aria-pressed="${v === cur}">`
+    + `${e(label)}${n == null ? '' : ` <span class="ch">${n}</span>`}</button>`).join('')}</div>`;
+}
+const serverSeg = () => seg('server', SERVERS.map((s) => [s, s]), st.server);
+const rangeSeg = () => seg('range', RANGES, st.range);
+
+function feedTable(rows, { noKind = false } = {}) {
+  return `<table class="${noKind ? 'nokind' : ''}"><thead><tr><th>時間</th><th>種類</th><th>名字</th><th>物品</th>`
+    + '<th class="src-col">來源</th><th>頻道</th></tr></thead><tbody>'
+    + rows.map(feedRowHtml).join('') + '</tbody></table>';
+}
+
+const card = (inner) => `<div class="card">${inner}</div>`;
+const failHtml = () => card('<div class="empty">暫時讀不到資料，請稍後再試。</div>');
+
+// ---- views ----
+
+async function loadFeed(more = false) {
+  if (!more && feedData.server === st.server) return;
+  const server = st.server;
+  const before = more ? feedData.rows.at(-1)?.at : undefined;
+  const rows = await api('feed', { server, before });
+  if (server !== st.server) return;
+  if (more && feedData.server === server) feedData.rows = feedData.rows.concat(rows);
+  else Object.assign(feedData, { server, rows });
+  feedData.done = rows.length < PAGE;
+}
+
+function feedHtml() {
+  const all = feedData.rows;
+  const counts = kindCounts(all);
+  const kinds = FEED_KINDS.map((k) => [k, k, counts[k]]);
+  const subs = st.kind === '副本' || st.kind === '轉蛋' ? subCounts(all, st.kind) : [];
+  const rows = filterFeed(all, st);
+  let body;
+  if (!all.length) body = emptyHtml(st.server);
+  else if (!rows.length) body = '<div class="empty">沒有符合的紀錄</div>';
+  else body = feedTable(rows);
+  const more = all.length && !feedData.done
+    ? `<div class="more"><button type="button" data-act="more"${feedData.loading ? ' disabled' : ''}>${feedData.loading ? '載入中…' : '載入更多'}</button></div>`
+    : '';
+  return `<div class="bar">${serverSeg()}<input id="q" type="search" placeholder="搜尋物品、名字、副本、轉蛋…" value="${e(st.q)}" aria-label="搜尋"></div>
+    <div class="bar">${seg('kind', kinds, st.kind)}</div>
+    ${subs.length ? `<div class="bar subseg">${seg('sub', [['全部', '全部', counts[st.kind]], ...subs.map(([s, n]) => [s, s, n])], st.sub, ' sub')}</div>` : ''}
+    ${card(body + more)}`;
+}
+
+async function renderFeed() {
+  await loadFeed();
+  return feedHtml();
+}
+
+function statSubs(kindFeed, kind, sub, boxList) {
+  const names = subCounts(kindFeed, kind).map(([s]) => s).filter((s) => s !== UNGROUPED);
+  if (kind === '轉蛋') for (const b of boxList) if (!names.includes(b.name)) names.push(b.name);
+  if (sub !== '全部' && sub !== UNGROUPED && !names.includes(sub)) names.push(sub);
+  if (kindFeed.some((r) => r.kind === kind && r.sub === UNGROUPED) || sub === UNGROUPED) names.push(UNGROUPED);
+  return names;
+}
+
+async function renderStats(route) {
+  const kind = STAT_KINDS.some(([k]) => k === route.kind) ? route.kind : '副本';
+  const sub = kind !== '製作' && route.sub ? route.sub : '全部';
+  const base = { server: st.server, kind };
+  const [statRows, kindFeed, recent, boxList] = await Promise.all([
+    api('stats', { ...base, sub, range: st.range }),
+    kind === '製作' ? Promise.resolve([]) : api('feed', base),
+    api('feed', { ...base, sub }),
+    boxes(),
+  ]);
+  const box = kind === '轉蛋' && sub !== '全部' ? boxList.find((b) => b.name === sub) : null;
+  const official = box ? await boxDetail(box) : null;
+
+  const subs = kind === '製作' ? [] : statSubs(kindFeed, kind, sub, boxList);
+  const subBar = subs.length
+    ? `<div class="bar subseg">${seg('ssub', [['全部', '全部'], ...subs.map((s) => [s, s])], sub, ' sub')}</div>` : '';
+  const note = kind === '轉蛋'
+    ? '<p class="note">上廣沒寫是哪個轉蛋，分組取自官方機率頁，表上沒有的放「未分組」。</p>' : '';
+  const head = `<div class="bar">${serverSeg()}${seg('skind', STAT_KINDS, kind)}</div>${subBar}<div class="bar">${rangeSeg()}</div>${note}`;
+
+  if (!statRows.length && !recent.length && !official) return head + card(emptyHtml(st.server));
+
+  let share;
+  if (!statRows.length && !official) share = '<div class="empty">這段期間沒有紀錄</div>';
+  else {
+    const rows = shareRows(statRows, official);
+    const oh = official ? '<th class="num">官方機率</th><th class="num">官方占比</th>' : '';
+    share = `<table><thead><tr><th>物品</th><th class="num">出貨次數</th><th class="num">占比</th>${oh}<th class="meter-cell"></th><th>最近一次</th></tr></thead><tbody>`
+      + rows.map((r) => `<tr class="${r.n ? '' : 'zero'}"><td><a href="${e(buildHash({ view: 'item', item: r.item }))}">${e(r.item)}</a></td>`
+        + `<td class="num">${r.n}</td><td class="num">${r.pct}</td>`
+        + (official ? `<td class="num">${e(r.offPct)}</td><td class="num">${e(r.offShare)}</td>` : '')
+        + `<td class="meter-cell"><div class="meter" style="width:${r.bar.toFixed(1)}%"></div></td>`
+        + `<td class="t">${r.last_at ? fmtTime(r.last_at) : '—'}</td></tr>`).join('')
+      + '</tbody></table>';
+    if (official) {
+      const sTotal = official.items.filter((o) => o.grade === 'S').reduce((a, o) => a + o.pct, 0);
+      share += officialNote(official, sTotal);
+    }
+  }
+  const recentCard = recent.length ? card(`<h2>近期上廣</h2>${feedTable(recent.slice(0, 30), { noKind: true })}`) : '';
+  return head + card(`<h2>出貨計算 <small>${e(SHARE_NOTE)}</small></h2>${share}`) + recentCard;
+}
+
+async function renderItem(route) {
+  const name = route.item;
+  const [rows, boxList] = await Promise.all([api('item', { server: st.server, item: name, range: st.range }), boxes()]);
+  const kind = rows[0]?.kind ?? '';
+  let map = null;
+  if (kind === '轉蛋') {
+    const subs = new Set(rows.map((r) => r.sub).filter((s) => s && s !== UNGROUPED));
+    if (subs.size === 1 && rows.every((r) => r.sub !== UNGROUPED)) map = boxList.find((b) => b.name === [...subs][0]) ?? null;
+  }
+  const back = STAT_KINDS.some(([k]) => k === kind) ? buildHash({ view: 'stats', kind }) : '#stats';
+  const tag = kind ? ` <span class="k ${e(kind)}">${e(kind)}</span>` : '';
+  return `<div class="crumb"><a href="${e(back)}">統計</a> › ${e(name)}</div>
+    <div class="bar">${serverSeg()}${rangeSeg()}</div>
+    <h2 class="itemtitle">${e(name)}${tag}</h2>${itemLineHtml({ rows, kind, map })}
+    ${rows.length ? card(`<h2>誰出的</h2>${feedTable(rows, { noKind: true })}`) : card(emptyHtml(st.server))}`;
+}
+
+// ---- render loop ----
+
+async function render({ keepFocus = false } = {}) {
+  const route = parseHash(location.hash);
+  const tab = route.view === 'item' ? 'stats' : route.view;
+  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === tab);
+  const my = ++token;
+  const slow = setTimeout(() => { if (my === token) view().innerHTML = card('<div class="empty">載入中…</div>'); }, 200);
+  let html;
+  try {
+    html = route.view === 'stats' ? await renderStats(route)
+      : route.view === 'item' ? await renderItem(route)
+        : await renderFeed();
+  } catch {
+    html = failHtml();
+  }
+  clearTimeout(slow);
+  if (my !== token) return;
+  const q = $('#q');
+  const pos = keepFocus && q ? q.selectionStart : null;
+  view().innerHTML = html;
+  if (pos != null) {
+    const n = $('#q');
+    n.focus();
+    n.setSelectionRange(pos, pos);
+  }
+}
+
+function go(route) {
+  const h = buildHash(route);
+  if (location.hash === h) render();
+  else location.hash = h;
+}
+
+const ACTIONS = {
+  server(v) { st.server = v; render(); },
+  range(v) { st.range = v; render(); },
+  kind(v) { st.kind = v; st.sub = '全部'; render(); },
+  sub(v) { st.sub = v; render(); },
+  skind(v) { go({ view: 'stats', kind: v }); },
+  ssub(v) {
+    const { kind } = parseHash(location.hash);
+    const k = STAT_KINDS.some(([x]) => x === kind) ? kind : '副本';
+    go({ view: 'stats', kind: k, ...(v === '全部' ? {} : { sub: v }) });
+  },
+  async more(_, btn) {
+    if (feedData.loading) return;
+    feedData.loading = true;
+    btn.disabled = true;
+    btn.textContent = '載入中…';
+    try {
+      await loadFeed(true);
+    } catch {
+      /* leave the button so the user can retry */
+    }
+    feedData.loading = false;
+    render();
+  },
+};
+
+document.addEventListener('click', (ev) => {
+  const btn = ev.target.closest?.('#view button[data-act]');
+  if (!btn) return;
+  ACTIONS[btn.dataset.act]?.(btn.dataset.v, btn);
+});
+
+document.addEventListener('input', (ev) => {
+  if (ev.target.id !== 'q') return;
+  st.q = ev.target.value;
+  render({ keepFocus: true });
+});
+
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+render();

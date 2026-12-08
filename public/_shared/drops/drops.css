@@ -1,0 +1,74 @@
+/* /drops/ 出貨紀錄. Neutrals come from site.css; the two kind colours below
+   have a dark (ink) and a light (mist) set. */
+
+:root, :root[data-theme="ink"] { --k-craft: #4f9fd6; --k-other: #b07fe0; }
+:root[data-theme="mist"] { --k-craft: #2b78b5; --k-other: #8a55c0; }
+
+main.drops { max-width: 1040px; gap: 16px; font-size: 15px; line-height: 1.6; }
+main.drops > * { min-width: 0; }
+main.drops h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 6vw, 32px); }
+main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.tabs a { padding: 8px 16px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; text-decoration: none; }
+.tabs a.on { color: var(--ink); border-color: var(--accent); }
+.tabs a:hover { color: var(--ink); }
+
+#view a { text-decoration: none; }
+#view a:hover { text-decoration: underline; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.bar input {
+  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 10px; min-width: 200px; flex: 1;
+}
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 14px; background: var(--surface); color: var(--muted); border: 0; padding: 6px 14px; cursor: pointer; }
+.seg button.on { background: var(--accent-soft); color: var(--ink); }
+.seg button:hover { color: var(--ink); }
+.subseg { margin-top: -4px; }
+.subseg button { font-size: 13px; padding: 4px 12px; }
+
+#view .card { padding: 16px; margin-bottom: 16px; overflow-x: auto; }
+#view .card h2 { font-size: 18px; font-weight: 600; margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+#view .card h2 small { color: var(--muted); font-weight: 400; font-size: 13px; }
+
+#view table { border-collapse: collapse; width: 100%; }
+#view th { color: var(--muted); font-weight: 400; text-align: left; font-size: 13px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+#view td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+#view tr:last-child td { border-bottom: 0; }
+.t { font-family: var(--font-num); color: var(--muted); white-space: nowrap; font-size: 13px; }
+#view .num { font-family: var(--font-num); text-align: right; white-space: nowrap; }
+.k { display: inline-block; font-size: 12px; padding: 0 7px; border-radius: 6px; border: 1px solid currentColor; white-space: nowrap; }
+.k.轉蛋 { color: var(--gold); }
+.k.副本 { color: var(--cap); }
+.k.製作 { color: var(--k-craft); }
+.k.其他 { color: var(--k-other); }
+.who { white-space: nowrap; }
+.masked { color: var(--muted); }
+.src { color: var(--muted); font-size: 13px; }
+.ch { font-family: var(--font-num); color: var(--muted); font-size: 12px; white-space: nowrap; }
+.meter { height: 8px; background: var(--accent); border-radius: 4px; min-width: 2px; }
+#view .meter-cell { width: 38%; }
+.zero td, .zero td a { color: var(--muted); }
+.zero .meter { display: none; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.bar + .note { margin: -4px 0 14px; }
+.crumb { font-size: 14px; margin-bottom: 10px; color: var(--muted); }
+.empty { color: var(--muted); padding: 20px; text-align: center; }
+.itemtitle { font-size: 22px; font-weight: 600; margin: 4px 0 2px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.itemline { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+.more { display: flex; justify-content: center; margin-top: 12px; }
+.more button {
+  font: inherit; font-size: 14px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 18px; cursor: pointer;
+}
+.more button:hover { border-color: var(--accent); }
+.more button[disabled] { color: var(--muted); cursor: default; border-color: var(--line); }
+
+@media (max-width: 640px) {
+  #view .meter-cell { width: 25%; }
+  .src-col { display: none; }
+  .seg button { padding: 5px 10px; }
+  #view td, #view th { padding: 6px 6px; }
+}
+.nokind th:nth-child(2), .nokind td:nth-child(2) { display: none; }
