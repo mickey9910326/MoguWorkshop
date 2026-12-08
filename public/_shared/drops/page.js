@@ -147,11 +147,11 @@ async function renderStats(route) {
   if (!statRows.length && !official) share = '<div class="empty">這段期間沒有紀錄</div>';
   else {
     const rows = shareRows(statRows, official, aliasMap);
-    const oh = official ? '<th class="num">官方機率</th><th class="num">官方占比</th>' : '';
+    const oh = official ? '<th class="num">官方占比</th><th class="num">官方機率</th>' : '';
     share = `<table><thead><tr><th>物品</th><th class="num">出貨次數</th><th class="num">占比</th>${oh}<th class="meter-cell"></th><th>最近一次</th></tr></thead><tbody>`
       + rows.map((r) => `<tr class="${r.n ? '' : 'zero'}"><td><a href="${e(buildHash({ view: 'item', item: r.item }))}">${e(r.item)}</a></td>`
         + `<td class="num">${r.n}</td><td class="num">${r.pct}</td>`
-        + (official ? `<td class="num">${e(r.offPct)}</td><td class="num">${e(r.offShare)}</td>` : '')
+        + (official ? `<td class="num">${e(r.offShare)}</td><td class="num">${e(r.offPct)}</td>` : '')
         + `<td class="meter-cell"><div class="meter" style="width:${r.bar.toFixed(1)}%"></div></td>`
         + `<td class="t">${r.last_at ? fmtTime(r.last_at) : '—'}</td></tr>`).join('')
       + '</tbody></table>';
@@ -160,7 +160,8 @@ async function renderStats(route) {
     }
   }
   const recentCard = recent.length ? card(`<h2>近期上廣</h2>${feedTable(recent, { noKind: true })}`) : '';
-  return head + card(`<h2>出貨計算 <small>${e(SHARE_NOTE)}</small></h2>${share}`) + recentCard;
+  const total = statRows.reduce((a, r) => a + r.n, 0);
+  return head + card(`<h2>出貨計算 <small>${e(SHARE_NOTE)}總次數：${total}</small></h2>${share}`) + recentCard;
 }
 
 async function renderItem(route) {
