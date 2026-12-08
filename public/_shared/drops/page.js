@@ -1,7 +1,7 @@
 // /drops/ 出貨紀錄: hash-routed views over /api/drops/*; all markup helpers come from model.js.
 import {
   escapeHtml as e, SHARE_NOTE, STAT_KINDS, RANGES, parseHash, buildHash, filterFeed, kindCounts, subCounts,
-  shareRows, officialNote, feedRowHtml, itemLineHtml, emptyHtml, fmtTime,
+  shareRows, sTotalOf, officialNote, feedRowHtml, itemLineHtml, emptyHtml, fmtTime,
 } from './model.js';
 
 const SERVERS = ['全部', '娜歐', '貝婷', '愛麗沙'];
@@ -43,6 +43,11 @@ function boxes() {
   boxesP ??= getJSON('/_shared/drops/gacha/index.json').then((j) => (Array.isArray(j.boxes) ? j.boxes : [])).catch(() => []);
   return boxesP;
 }
+let aliasesP = null;
+function aliases() {
+  aliasesP ??= getJSON('/_shared/drops/gacha/manual.json').then((j) => (j && typeof j.aliases === 'object' ? j.aliases : {})).catch(() => ({}));
+  return aliasesP;
+}
 function boxDetail(box) {
   return getJSON(`/_shared/drops/gacha/${encodeURIComponent(box.id)}.json`).catch(() => null);
 }
@@ -79,7 +84,8 @@ async function loadFeed(more = false) {
   feedData.done = rows.length < PAGE;
 }
 
-function feedHtml() {
+// Everything under the search box; typing re-renders only this part so the input (and IME) survives.
+function feedBodyHtml() {
   const all = feedData.rows;
   const counts = kindCounts(all);
   const kinds = FEED_KINDS.map((k) => [k, k, counts[k]]);
@@ -92,10 +98,14 @@ function feedHtml() {
   const more = all.length && !feedData.done
     ? `<div class="more"><button type="button" data-act="more"${feedData.loading ? ' disabled' : ''}>${feedData.loading ? '載入中…' : '載入更多'}</button></div>`
     : '';
-  return `<div class="bar">${serverSeg()}<input id="q" type="search" placeholder="搜尋物品、名字、副本、轉蛋…" value="${e(st.q)}" aria-label="搜尋"></div>
-    <div class="bar">${seg('kind', kinds, st.kind)}</div>
+  return `<div class="bar">${seg('kind', kinds, st.kind)}</div>
     ${subs.length ? `<div class="bar subseg">${seg('sub', [['全部', '全部', counts[st.kind]], ...subs.map(([s, n]) => [s, s, n])], st.sub, ' sub')}</div>` : ''}
     ${card(body + more)}`;
+}
+
+function feedHtml() {
+  return `<div class="bar">${serverSeg()}<input id="q" type="search" placeholder="搜尋物品、名字、副本、轉蛋…" value="${e(st.q)}" aria-label="搜尋"></div>
+    <div id="feed-body">${feedBodyHtml()}</div>`;
 }
 
 async function renderFeed() {
@@ -122,7 +132,7 @@ async function renderStats(route) {
     boxes(),
   ]);
   const box = kind === '轉蛋' && sub !== '全部' ? boxList.find((b) => b.name === sub) : null;
-  const official = box ? await boxDetail(box) : null;
+  const [official, aliasMap] = box ? await Promise.all([boxDetail(box), aliases()]) : [null, {}];
 
   const subs = kind === '製作' ? [] : statSubs(kindFeed, kind, sub, boxList);
   const subBar = subs.length
@@ -136,7 +146,7 @@ async function renderStats(route) {
   let share;
   if (!statRows.length && !official) share = '<div class="empty">這段期間沒有紀錄</div>';
   else {
-    const rows = shareRows(statRows, official);
+    const rows = shareRows(statRows, official, aliasMap);
     const oh = official ? '<th class="num">官方機率</th><th class="num">官方占比</th>' : '';
     share = `<table><thead><tr><th>物品</th><th class="num">出貨次數</th><th class="num">占比</th>${oh}<th class="meter-cell"></th><th>最近一次</th></tr></thead><tbody>`
       + rows.map((r) => `<tr class="${r.n ? '' : 'zero'}"><td><a href="${e(buildHash({ view: 'item', item: r.item }))}">${e(r.item)}</a></td>`
@@ -146,8 +156,7 @@ async function renderStats(route) {
         + `<td class="t">${r.last_at ? fmtTime(r.last_at) : '—'}</td></tr>`).join('')
       + '</tbody></table>';
     if (official) {
-      const sTotal = official.items.filter((o) => o.grade === 'S').reduce((a, o) => a + o.pct, 0);
-      share += officialNote(official, sTotal);
+      share += officialNote(official, sTotalOf(official));
     }
   }
   const recentCard = recent.length ? card(`<h2>近期上廣</h2>${feedTable(recent.slice(0, 30), { noKind: true })}`) : '';
@@ -173,7 +182,7 @@ async function renderItem(route) {
 
 // ---- render loop ----
 
-async function render({ keepFocus = false } = {}) {
+async function render() {
   const route = parseHash(location.hash);
   const tab = route.view === 'item' ? 'stats' : route.view;
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === tab);
@@ -189,14 +198,7 @@ async function render({ keepFocus = false } = {}) {
   }
   clearTimeout(slow);
   if (my !== token) return;
-  const q = $('#q');
-  const pos = keepFocus && q ? q.selectionStart : null;
   view().innerHTML = html;
-  if (pos != null) {
-    const n = $('#q');
-    n.focus();
-    n.setSelectionRange(pos, pos);
-  }
 }
 
 function go(route) {
@@ -237,11 +239,15 @@ document.addEventListener('click', (ev) => {
   ACTIONS[btn.dataset.act]?.(btn.dataset.v, btn);
 });
 
-document.addEventListener('input', (ev) => {
-  if (ev.target.id !== 'q') return;
+// Search only redraws #feed-body; mid-composition (Zhuyin, Cangjie) input waits for compositionend.
+function search(ev) {
+  if (ev.target.id !== 'q' || ev.isComposing) return;
   st.q = ev.target.value;
-  render({ keepFocus: true });
-});
+  const body = $('#feed-body');
+  if (body) body.innerHTML = feedBodyHtml();
+}
+document.addEventListener('input', search);
+document.addEventListener('compositionend', search);
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 render();

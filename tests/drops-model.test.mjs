@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseHash, buildHash, filterFeed, kindCounts, subCounts, shareRows, fmtTime, endLabel,
-  officialNote, feedRowHtml, itemLineHtml, emptyHtml, SHARE_NOTE, EMPTY_TEXT, STAT_KINDS, RANGES,
+  officialNote, sTotalOf, feedRowHtml, itemLineHtml, emptyHtml, SHARE_NOTE, EMPTY_TEXT, STAT_KINDS, RANGES,
 } from '../public/_shared/drops/model.js';
 
 const T = Date.parse('2026-12-08T10:05+08:00');
@@ -50,6 +50,47 @@ test('shareRows with official data', () => {
   assert.equal(r[1].offShare, '—');
   assert.equal(r.length, 3);
   assert.deepEqual([r[2].item, r[2].n, r[2].last_at, r[2].pct, r[2].bar, r[2].offPct], ['沒出過', 0, null, '0.0%', 0, '5.7855%']);
+});
+
+const ALIAS_BOX = { id: '1', name: '箱', items: [
+  { grade: 'S', item: '特別霜雪白兔舒適服裝(女性用)', pct: 0.0722 },
+  { grade: 'S', item: '其他S', pct: 0.5 },
+  { grade: 'A', item: 'A物', pct: 1 },
+] };
+const ALIASES = { '特別版霜雪白兔舒適服裝(女性用)': '特別霜雪白兔舒適服裝(女性用)' };
+
+test('sTotalOf sums only S grade', () => {
+  assert.ok(Math.abs(sTotalOf(ALIAS_BOX) - 0.5722) < 1e-9);
+  assert.equal(sTotalOf(null), 0);
+});
+
+test('shareRows matches official rows through aliases and keeps the raw name', () => {
+  const r = shareRows([{ item: '特別版霜雪白兔舒適服裝(女性用)', n: 2, last_at: 9 }], ALIAS_BOX, ALIASES);
+  assert.deepEqual(r.map((x) => [x.item, x.n, x.offPct]), [
+    ['特別版霜雪白兔舒適服裝(女性用)', 2, '0.0722%'],
+    ['其他S', 0, '0.5000%'],
+  ]);
+  assert.equal(r[0].offShare, ((0.0722 / 0.5722) * 100).toFixed(2) + '%');
+});
+
+test('shareRows merges raw and official spellings into one row', () => {
+  const r = shareRows([
+    { item: '其他S', n: 4, last_at: 1 },
+    { item: '特別霜雪白兔舒適服裝(女性用)', n: 2, last_at: 7 },
+    { item: '特別版霜雪白兔舒適服裝(女性用)', n: 3, last_at: 5 },
+  ], ALIAS_BOX, ALIASES);
+  assert.deepEqual(r.map((x) => [x.item, x.n, x.last_at]), [
+    ['特別版霜雪白兔舒適服裝(女性用)', 5, 7],
+    ['其他S', 4, 1],
+  ]);
+  assert.deepEqual(r.map((x) => x.pct), ['55.6%', '44.4%']);
+  assert.equal(r[0].bar, 100);
+});
+
+test('shareRows ignores aliases without official data', () => {
+  const r = shareRows([{ item: '特別版霜雪白兔舒適服裝(女性用)', n: 1, last_at: 1 }], null, ALIASES);
+  assert.deepEqual(r.map((x) => x.item), ['特別版霜雪白兔舒適服裝(女性用)']);
+  assert.equal('offPct' in r[0], false);
 });
 
 test('subCounts and kindCounts', () => {

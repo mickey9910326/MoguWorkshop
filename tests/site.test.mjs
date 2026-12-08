@@ -242,7 +242,7 @@ test('drops page content is in the HTML', () => {
 });
 
 test('drops page JS and CSS never say 公告 and the page script uses the model', () => {
-  for (const f of ['page.js', 'drops.css']) {
+  for (const f of ['page.js', 'model.js', 'drops.css']) {
     const src = readFileSync(join(PUBLIC, '_shared', 'drops', f), 'utf8');
     assert.ok(!src.includes('公告'), `${f}: no 公告`);
   }

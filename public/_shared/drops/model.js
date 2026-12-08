@@ -63,22 +63,39 @@ export function subCounts(rows, kind) {
 }
 
 const sGrade = (box) => (box?.items ?? []).filter((o) => o.grade === 'S');
-const sTotalOf = (box) => sGrade(box).reduce((a, o) => a + o.pct, 0);
+export const sTotalOf = (box) => sGrade(box).reduce((a, o) => a + o.pct, 0);
 
-export function shareRows(statsRows, official) {
-  const total = statsRows.reduce((a, r) => a + r.n, 0);
+// With official data, rows whose alias names an official S item count as that item;
+// the game's raw spelling stays on screen and both spellings merge into one row.
+export function shareRows(statsRows, official, aliases = {}) {
   const sTotal = sTotalOf(official);
   const byName = new Map(sGrade(official).map((o) => [o.item, o]));
-  const list = statsRows.map((r) => ({ item: r.item, n: r.n, last_at: r.last_at ?? null }));
+  let list = statsRows.map((r) => ({ item: r.item, n: r.n, last_at: r.last_at ?? null }));
   if (official) {
-    const seen = new Set(list.map((r) => r.item));
-    for (const o of byName.values()) if (!seen.has(o.item)) list.push({ item: o.item, n: 0, last_at: null });
+    const keyOf = (name) => {
+      const to = Object.hasOwn(aliases ?? {}, name) ? aliases[name] : null;
+      return to && byName.has(to) ? to : name;
+    };
+    const merged = new Map();
+    for (const r of list) {
+      const key = keyOf(r.item);
+      const cur = merged.get(key);
+      if (!cur) merged.set(key, { ...r, key });
+      else {
+        cur.n += r.n;
+        cur.last_at = Math.max(cur.last_at ?? 0, r.last_at ?? 0) || null;
+        if (cur.item === key && r.item !== key) cur.item = r.item;
+      }
+    }
+    list = [...merged.values()].sort((x, y) => y.n - x.n || (y.last_at ?? 0) - (x.last_at ?? 0));
+    for (const o of byName.values()) if (!merged.has(o.item)) list.push({ item: o.item, n: 0, last_at: null, key: o.item });
   }
+  const total = list.reduce((a, r) => a + r.n, 0);
   const max = Math.max(1, ...list.map((r) => r.n));
-  return list.map((r) => {
+  return list.map(({ key, ...r }) => {
     const out = { ...r, pct: (total ? (r.n / total) * 100 : 0).toFixed(1) + '%', bar: (r.n / max) * 100 };
     if (official) {
-      const o = byName.get(r.item);
+      const o = byName.get(key);
       out.offPct = o ? o.pct.toFixed(4) + '%' : '—';
       out.offShare = o && sTotal ? ((o.pct / sTotal) * 100).toFixed(2) + '%' : '—';
     }
