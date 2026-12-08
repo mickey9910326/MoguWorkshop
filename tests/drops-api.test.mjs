@@ -137,8 +137,9 @@ test('worker routes non-api paths to ASSETS', async () => {
   assert.equal(api.status, 404);
 });
 
-test('store errors become a JSON 503', async () => {
+test('store errors become a JSON 503 and the message goes to the log', async (tc) => {
   const t = setup();
+  const logged = tc.mock.method(console, 'error', () => {});
   t.env.DB = { prepare() { throw new Error('D1 quota'); } };
   for (const req of [new Request('https://x.test/api/drops/feed'), report(good())]) {
     const res = await t.call(req);
@@ -147,6 +148,8 @@ test('store errors become a JSON 503', async () => {
     assert.equal(res.headers.get('content-type'), 'application/json; charset=utf-8');
     assert.ok(!(await res.text()).includes('quota'));
   }
+  assert.equal(logged.mock.callCount(), 2);
+  assert.match(String(logged.mock.calls[0].arguments.join(' ')), /D1 quota/);
 });
 
 test('feed limit defaults to 300 and accepts 1..300', async () => {

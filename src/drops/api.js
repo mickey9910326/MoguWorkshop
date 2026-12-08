@@ -130,7 +130,8 @@ export async function handleDrops(request, env, ctx, { now = Date.now, cache = g
     if (path === 'report') return await report(request, env, now);
     if (Object.hasOwn(READERS, path)) return await read(request, env, ctx, now, cache, path);
     return fail(404, 'not found');
-  } catch {
+  } catch (err) {
+    console.error('drops api:', err?.message ?? err);
     return fail(503, 'unavailable');
   }
 }

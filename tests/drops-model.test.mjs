@@ -168,3 +168,8 @@ test('itemLineHtml', () => {
   assert.ok(!m.includes('來自') && m.includes('最近一次'));
   assert.equal(itemLineHtml({ rows: [], kind: '副本', map: null }), '');
 });
+
+test('其他 rows show 開箱 as the source', () => {
+  const html = feedRowHtml({ at: T, kind: '其他', sub: '', name: '東***', item: 'x', channel: null });
+  assert.ok(html.includes('<td class="src-col"><span class="src">開箱</span></td>'));
+});

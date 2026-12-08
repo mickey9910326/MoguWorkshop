@@ -158,7 +158,7 @@ function sourceHtml(r) {
       ? `<span class="src">${UNGROUPED}</span>`
       : link(buildHash({ view: 'stats', kind: '轉蛋', sub: r.sub }), r.sub);
   }
-  if (r.kind === '其他') return `<span class="src">${e(r.sub ?? '')}</span>`;
+  if (r.kind === '其他') return '<span class="src">開箱</span>';
   return '';
 }
 
