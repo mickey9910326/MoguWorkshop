@@ -43,8 +43,7 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
 .k.副本 { color: var(--cap); }
 .k.製作 { color: var(--k-craft); }
 .k.其他 { color: var(--k-other); }
-.who { white-space: nowrap; }
-.masked { color: var(--muted); }
+.who { white-space: nowrap; color: var(--muted); }
 .src { color: var(--muted); font-size: 13px; }
 .ch { font-family: var(--font-num); color: var(--muted); font-size: 12px; white-space: nowrap; }
 .meter { height: 8px; background: var(--accent); border-radius: 4px; min-width: 2px; }

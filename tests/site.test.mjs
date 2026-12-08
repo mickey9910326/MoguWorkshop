@@ -232,7 +232,7 @@ test('drops page content is in the HTML', () => {
     `<meta property="og:description" content="${desc}">`,
     '<meta property="og:title" content="出貨紀錄‧魔古工坊">',
     '<h1>出貨紀錄</h1>',
-    '<p class="lead">瑪奇台服的副本、轉蛋、製作等全服上廣，由開啟「貢獻資料」的 mogugi 使用者回報。名字照遊戲上廣原樣顯示。</p>',
+    '<p class="lead">瑪奇台服的副本、轉蛋、製作等全服上廣，由開啟「貢獻資料」的 mogugi 使用者回報。</p>',
     '<link rel="stylesheet" href="/_shared/drops/drops.css">',
     '<script type="module" src="/_shared/drops/page.js"></script>',
     '<a data-v="feed" href="#feed">最新</a>', '<a data-v="stats" href="#stats">統計</a>',

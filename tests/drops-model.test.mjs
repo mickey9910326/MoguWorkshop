@@ -104,21 +104,22 @@ test('subCounts and kindCounts', () => {
 
 test('filterFeed', () => {
   const rows = [
-    { kind: '轉蛋', sub: 'Box', name: 'Alice', item: 'Sword' },
-    { kind: '副本', sub: '王', name: 'bob', item: '盾' },
+    { kind: '轉蛋', sub: 'Box', name: 'A***', item: 'Sword' },
+    { kind: '副本', sub: '王', name: 'b***', item: '盾' },
   ];
   assert.equal(filterFeed(rows, {}).length, 2);
   assert.equal(filterFeed(rows, { kind: '轉蛋' }).length, 1);
   assert.equal(filterFeed(rows, { kind: '副本', sub: '王' }).length, 1);
   assert.equal(filterFeed(rows, { kind: '副本', sub: 'x' }).length, 0);
-  assert.equal(filterFeed(rows, { q: 'ALICE' }).length, 1);
+  assert.equal(filterFeed(rows, { q: 'a*' }).length, 1);
   assert.equal(filterFeed(rows, { q: 'box' }).length, 1);
   assert.equal(filterFeed(rows, { q: '盾' }).length, 1);
 });
 
-test('masked names', () => {
-  assert.match(feedRowHtml({ at: T, kind: '轉蛋', sub: '未分組', name: '玩家**', item: 'x', channel: 1 }), /class="who masked"/);
-  assert.doesNotMatch(feedRowHtml({ at: T, kind: '轉蛋', sub: '未分組', name: '玩家', item: 'x', channel: 1 }), /masked/);
+test('names render as the API sends them (already masked), all in the muted style', () => {
+  for (const name of ['玩***', 'A***']) {
+    assert.ok(feedRowHtml({ at: T, kind: '轉蛋', sub: '未分組', name, item: 'x', channel: 1 }).includes(`<span class="who">${name}</span>`));
+  }
 });
 
 test('hash round trip', () => {

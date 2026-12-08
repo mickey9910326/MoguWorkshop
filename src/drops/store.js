@@ -99,6 +99,13 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
 }
 
 const COLS = 'at, server, kind, sub, name, item, channel';
+
+// Public name: first code point + '***' (D1 keeps the raw text for dedup).
+export function maskName(name) {
+  const [first = ''] = String(name ?? '');
+  return first + '***';
+}
+const masked = (rows) => rows.map((r) => ({ ...r, name: maskName(r.name) }));
 const RANGE_DAYS = { '7d': 7, '30d': 30 };
 
 // Appends optional equality filters; null/undefined values are skipped.
@@ -120,7 +127,7 @@ export async function feed(db, { server = null, kind, sub, before, limit = 300 }
   const { results } = await db.prepare(
     `SELECT ${COLS} FROM drops WHERE ${conds.join(' AND ')} ORDER BY at DESC LIMIT ?`,
   ).bind(...args, limit).all();
-  return results;
+  return masked(results);
 }
 
 export async function stats(db, { server = null, kind, sub, range, nowMs }) {
@@ -147,5 +154,5 @@ export async function item(db, { server = null, item: name, range = 'all', nowMs
   const { results } = await db.prepare(
     `SELECT ${COLS} FROM drops WHERE ${conds.join(' AND ')} ORDER BY at DESC LIMIT ?`,
   ).bind(...args, limit).all();
-  return results;
+  return masked(results);
 }

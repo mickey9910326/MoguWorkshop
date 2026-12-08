@@ -163,10 +163,8 @@ function sourceHtml(r) {
 }
 
 export function feedRowHtml(r) {
-  const name = String(r.name ?? '');
-  const masked = name.endsWith('**') ? ' masked' : '';
   return `<tr><td class="t">${fmtTime(r.at)}</td><td><span class="k ${e(r.kind)}">${e(r.kind)}</span></td>`
-    + `<td><span class="who${masked}">${e(name)}</span></td><td>${itemLink(r.item)}</td>`
+    + `<td><span class="who">${e(r.name ?? '')}</span></td><td>${itemLink(r.item)}</td>`
     + `<td class="src-col">${sourceHtml(r)}</td><td class="ch">${r.channel ? 'CH' + e(r.channel) : ''}</td></tr>`;
 }
 

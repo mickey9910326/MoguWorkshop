@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openTestDb } from './d1.mjs';
-import { taipeiDay, feed, stats, item } from '../src/drops/store.js';
+import { taipeiDay, feed, stats, item, maskName } from '../src/drops/store.js';
 
 const NOW = Date.parse('2026-12-08T12:00:00+08:00');
 const H = 3600_000;
@@ -93,4 +93,21 @@ test('item: only that item, ranges, server filter, hidden', async () => {
   assert.equal(nao30.length, 10);
   assert.equal((await item(db, { server: null, item: '副本A', limit: 4, nowMs: NOW })).length, 4);
   assert.deepEqual(await item(db, { server: null, item: '不存在', nowMs: NOW }), []);
+});
+
+test('maskName keeps the first code point and adds exactly three *', () => {
+  assert.equal(maskName('奶茶'), '奶***');
+  assert.equal(maskName('凱一**'), '凱***');
+  assert.equal(maskName('A'), 'A***');
+  assert.equal(maskName('𠮷野家'), '𠮷***');
+  assert.equal(maskName('😀x'), '😀***');
+  assert.equal(maskName(''), '***');
+});
+
+test('feed and item rows carry masked names; D1 keeps the raw text', async () => {
+  const db = openTestDb();
+  await db.prepare(`INSERT INTO drops (server, kind, sub, name, item, at, text) VALUES ('娜歐', '其他', '', '奶茶', '盾', ?, 't')`).bind(NOW - H).run();
+  assert.deepEqual((await feed(db, {})).map((r) => r.name), ['奶***']);
+  assert.deepEqual((await item(db, { item: '盾', nowMs: NOW })).map((r) => r.name), ['奶***']);
+  assert.equal((await db.prepare('SELECT name FROM drops').first()).name, '奶茶');
 });
