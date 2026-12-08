@@ -51,14 +51,14 @@ export function resubSql(data) {
   out.push(`UPDATE drops SET sub = ${q(UNGROUPED)} WHERE kind = '轉蛋' AND item NOT IN (SELECT item FROM resub_known) AND sub <> ${q(UNGROUPED)};`);
   out.push('DROP TABLE resub_known;');
 
-  // Aggregates count every row, hidden or not, exactly like ingest.
+  // Aggregates count visible rows only (hiding a drop subtracts it from daily/totals).
   out.push(`DELETE FROM daily WHERE kind = '轉蛋';`);
   out.push(`INSERT OR REPLACE INTO daily (server, kind, sub, item, day, n, last_at)
 SELECT server, kind, sub, item, strftime('%Y-%m-%d', (at + ${TAIPEI_MS}) / 1000, 'unixepoch'), count(*), max(at)
-FROM drops WHERE kind = '轉蛋' GROUP BY server, kind, sub, item, strftime('%Y-%m-%d', (at + ${TAIPEI_MS}) / 1000, 'unixepoch');`);
+FROM drops WHERE kind = '轉蛋' AND hidden = 0 GROUP BY server, kind, sub, item, strftime('%Y-%m-%d', (at + ${TAIPEI_MS}) / 1000, 'unixepoch');`);
   out.push(`DELETE FROM totals WHERE kind = '轉蛋';`);
   out.push(`INSERT OR REPLACE INTO totals (server, kind, sub, item, n, last_at)
-SELECT server, kind, sub, item, count(*), max(at) FROM drops WHERE kind = '轉蛋' GROUP BY server, kind, sub, item;`);
+SELECT server, kind, sub, item, count(*), max(at) FROM drops WHERE kind = '轉蛋' AND hidden = 0 GROUP BY server, kind, sub, item;`);
   return out.join('\n') + '\n';
 }
 

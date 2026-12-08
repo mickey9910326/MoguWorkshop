@@ -52,7 +52,7 @@ test('idFromArg accepts an id or a url', () => {
 const T0 = Date.parse('2026-12-01T12:00:00+08:00');
 const say = (n) => `矢代朋獲得${n}道具.`;
 
-test('resubSql re-assigns sub and rebuilds aggregates consistently', async () => {
+test('resubSql re-assigns sub and rebuilds aggregates from visible rows only', async () => {
   const db = openTestDb();
   const s1 = box.items[0].item;
   const names = [s1, '特別版霜雪白兔舒適服裝(女性用)', '外部物品', "it'em"];
@@ -74,14 +74,15 @@ test('resubSql re-assigns sub and rebuilds aggregates consistently', async () =>
 
   const agg = await db.prepare(`SELECT
     (SELECT sum(n) FROM daily WHERE kind='轉蛋') dn, (SELECT sum(n) FROM totals WHERE kind='轉蛋') tn,
-    (SELECT count(*) FROM drops WHERE kind='轉蛋') c,
+    (SELECT count(*) FROM drops WHERE kind='轉蛋' AND hidden = 0) c,
     (SELECT sum(n) FROM totals WHERE kind='製作') craft`).first();
-  assert.equal(agg.dn, 5);
-  assert.equal(agg.tn, 5);
-  assert.equal(agg.c, 5);
+  // One of the five gacha rows is hidden: aggregates equal the visible rows.
+  assert.equal(agg.c, 4);
+  assert.equal(agg.dn, agg.c);
+  assert.equal(agg.tn, agg.c);
   assert.equal(agg.craft, 1);
   const t = (await db.prepare("SELECT n, last_at FROM totals WHERE kind='轉蛋' AND sub='霜雪白兔箱子' AND item=?").bind(s1).first());
-  assert.deepEqual({ ...t }, { n: 2, last_at: T0 + 10 * 60_000 });
+  assert.deepEqual({ ...t }, { n: 1, last_at: T0 });
   const d = await db.prepare("SELECT day FROM daily WHERE item=?").bind(s1).first();
   assert.equal(d.day, '2026-12-01');
 });
