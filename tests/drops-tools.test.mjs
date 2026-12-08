@@ -90,3 +90,32 @@ test('resubSql only touches rows whose sub changes', () => {
   const sql = resubSql({ boxes: [box], manual: {} });
   assert.match(sql, /AND sub <> /);
 });
+
+test('resubSql statements stay bounded with many boxes and match boxOf', async () => {
+  const boxes = [];
+  for (let b = 0; b < 40; b++) {
+    const day = (n) => new Date(Date.parse('2026-01-01T07:00:00Z') + n * 30 * 86400_000).toISOString().slice(0, 16) + '+00:00';
+    boxes.push({
+      id: String(b), name: `箱子${b}`, url: 'u', start: day(b), end: day(b + 1),
+      items: Array.from({ length: 60 }, (_, i) => ({ grade: 'S', category: '', item: `物品${b}-${i}-${'長'.repeat(15)}`, pct: 1 })),
+    });
+  }
+  const data = { boxes, manual: { aliases: {}, items: {} } };
+  const sql = resubSql(data);
+  const stmts = sql.split(';\n').map((s) => s.trim()).filter(Boolean);
+  for (const st of stmts) assert.ok(Buffer.byteLength(st) < 90_000);
+
+  const db = openTestDb();
+  const probes = [[boxes[3].items[5].item, Date.parse(boxes[3].start) + 1000], ['不存在', Date.parse(boxes[0].start)]];
+  for (const [item, at] of probes) {
+    await db.prepare("INSERT INTO drops (server, kind, sub, name, item, at, text) VALUES ('娜歐','轉蛋','舊',?,?,?,?)")
+      .bind('x', item, at, item + at).run();
+  }
+  for (const st of stmts) await db.prepare(st).run();
+  const { boxOf } = await import('../src/drops/gacha.js');
+  for (const [item, at] of probes) {
+    const r = await db.prepare('SELECT sub FROM drops WHERE item = ?').bind(item).first();
+    assert.equal(r.sub, boxOf(data, item, at));
+  }
+  assert.equal((await db.prepare("SELECT name FROM sqlite_master WHERE name='resub_known'").first()), null);
+});

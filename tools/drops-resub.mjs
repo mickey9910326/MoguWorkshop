@@ -42,19 +42,22 @@ export function resubSql(data) {
       out.push(`UPDATE drops SET sub = ${e} WHERE kind = '轉蛋' AND item IN (${list}) AND sub <> (${e});`);
     }
   }
-  // Items on no table at all are ungrouped.
+  // Known names go into a scratch table in bounded batches, so no statement grows with the box count.
+  out.push('DROP TABLE IF EXISTS resub_known;', 'CREATE TABLE resub_known (item TEXT PRIMARY KEY);');
   const all = [...raws];
-  const notIn = [];
-  for (let i = 0; i < all.length; i += CHUNK) notIn.push(`item NOT IN (${all.slice(i, i + CHUNK).map(q).join(',')})`);
-  out.push(`UPDATE drops SET sub = ${q(UNGROUPED)} WHERE kind = '轉蛋'${notIn.map((c) => ` AND ${c}`).join('')} AND sub <> ${q(UNGROUPED)};`);
+  for (let i = 0; i < all.length; i += CHUNK) {
+    out.push(`INSERT OR IGNORE INTO resub_known (item) VALUES ${all.slice(i, i + CHUNK).map((n) => `(${q(n)})`).join(',')};`);
+  }
+  out.push(`UPDATE drops SET sub = ${q(UNGROUPED)} WHERE kind = '轉蛋' AND item NOT IN (SELECT item FROM resub_known) AND sub <> ${q(UNGROUPED)};`);
+  out.push('DROP TABLE resub_known;');
 
   // Aggregates count every row, hidden or not, exactly like ingest.
   out.push(`DELETE FROM daily WHERE kind = '轉蛋';`);
-  out.push(`INSERT INTO daily (server, kind, sub, item, day, n, last_at)
+  out.push(`INSERT OR REPLACE INTO daily (server, kind, sub, item, day, n, last_at)
 SELECT server, kind, sub, item, strftime('%Y-%m-%d', (at + ${TAIPEI_MS}) / 1000, 'unixepoch'), count(*), max(at)
 FROM drops WHERE kind = '轉蛋' GROUP BY server, kind, sub, item, strftime('%Y-%m-%d', (at + ${TAIPEI_MS}) / 1000, 'unixepoch');`);
   out.push(`DELETE FROM totals WHERE kind = '轉蛋';`);
-  out.push(`INSERT INTO totals (server, kind, sub, item, n, last_at)
+  out.push(`INSERT OR REPLACE INTO totals (server, kind, sub, item, n, last_at)
 SELECT server, kind, sub, item, count(*), max(at) FROM drops WHERE kind = '轉蛋' GROUP BY server, kind, sub, item;`);
   return out.join('\n') + '\n';
 }
