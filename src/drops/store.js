@@ -15,6 +15,12 @@ const CANDIDATES = `SELECT d.id, d.text, d.at, d.reporters, r.user_id IS NOT NUL
   FROM drops d LEFT JOIN reports r ON r.drop_id = d.id AND r.user_id = ?
   WHERE d.server = ? AND d.text IN (SELECT value FROM json_each(?)) AND d.at BETWEEN ? AND ?`;
 
+// A row inside the window that the read did not see and this upload has not reported:
+// another uploader inserted it after our read. Binds: server, text, lo, hi, seenIdsJson, userId.
+const FRESH = `d.server = ? AND d.text = ? AND d.at BETWEEN ? AND ?
+  AND d.id NOT IN (SELECT value FROM json_each(?))
+  AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.drop_id = d.id AND r.user_id = ?)`;
+
 export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha }) {
   const rows = [];
   let dropped = 0;
@@ -57,15 +63,25 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
       continue;
     }
     const sub = c.kind === '副本' ? c.boss : c.kind === '轉蛋' ? boxOf(gacha, c.item, at) : '';
+    const fresh = [server, text, at - WINDOW, at + WINDOW, JSON.stringify(cands.filter((d) => d.id).map((d) => d.id)), userId];
+    // One D1 batch is one transaction: the insert is skipped if a concurrent upload already wrote
+    // this drop, and changes() = 1 chains the report/daily/totals writes to that insert only.
     q(`INSERT INTO drops (server, kind, sub, name, item, channel, at, text)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, server, c.kind, sub, c.name, c.item, c.channel ?? null, at, text);
-    q('INSERT INTO reports (drop_id, user_id) VALUES (last_insert_rowid(), ?)', userId);
-    q(`INSERT INTO daily (server, kind, sub, item, day, n, last_at) VALUES (?, ?, ?, ?, ?, 1, ?)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM drops d WHERE ${FRESH})`,
+    server, c.kind, sub, c.name, c.item, c.channel ?? null, at, text, ...fresh);
+    q('INSERT INTO reports (drop_id, user_id) SELECT last_insert_rowid(), ? WHERE changes() = 1', userId);
+    q(`INSERT INTO daily (server, kind, sub, item, day, n, last_at) SELECT ?, ?, ?, ?, ?, 1, ? WHERE changes() = 1
       ON CONFLICT (server, kind, sub, item, day) DO UPDATE SET n = n + 1, last_at = max(last_at, excluded.last_at)`,
-      server, c.kind, sub, c.item, taipeiDay(at), at);
-    q(`INSERT INTO totals (server, kind, sub, item, n, last_at) VALUES (?, ?, ?, ?, 1, ?)
+    server, c.kind, sub, c.item, taipeiDay(at), at);
+    q(`INSERT INTO totals (server, kind, sub, item, n, last_at) SELECT ?, ?, ?, ?, 1, ? WHERE changes() = 1
       ON CONFLICT (server, kind, sub, item) DO UPDATE SET n = n + 1, last_at = max(last_at, excluded.last_at)`,
-      server, c.kind, sub, c.item, at);
+    server, c.kind, sub, c.item, at);
+    // Skipped insert: join the concurrent row as its 2nd reporter (finds nothing if we inserted).
+    q(`INSERT OR IGNORE INTO reports (drop_id, user_id)
+      SELECT d.id, ? FROM drops d WHERE ${FRESH} AND d.reporters < 2 ORDER BY abs(d.at - ?) LIMIT 1`,
+    userId, ...fresh, at);
+    q(`UPDATE drops SET reporters = 2, confirmed = 1
+      WHERE changes() = 1 AND id = (SELECT drop_id FROM reports WHERE rowid = last_insert_rowid())`);
     cands.push({ at, used: true });
     byText.set(text, cands);
   }

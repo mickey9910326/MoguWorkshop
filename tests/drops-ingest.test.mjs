@@ -228,3 +228,48 @@ test('nothing to write means no batch', async () => {
   assert.equal(c.batches, 0);
   assert.ok(c.queries <= 3);
 });
+
+// Holds every batch until release(), so two ingests can both read before either writes.
+function gated(db) {
+  const waiting = [];
+  return {
+    db: { prepare: (sql) => db.prepare(sql), batch: (s) => new Promise((ok) => waiting.push(() => ok(db.batch(s)))) },
+    async release() { while (waiting.length) await waiting.shift()(); },
+  };
+}
+const flush = () => new Promise((r) => setImmediate(r));
+
+test('interleaved uploads of one drop insert it once', async () => {
+  const raw = openTestDb();
+  await up(raw, 'A', [{ at: T - 60_000, text: CRAFT }]); // unrelated older row
+  const g = gated(raw);
+  const a = up(g.db, 'A', [{ at: T, text: GACHA }]);
+  const b = up(g.db, 'B', [{ at: T - 100, text: DUNGEON }, { at: T + 500, text: GACHA }]);
+  await flush();
+  await g.release();
+  assert.deepEqual(await Promise.all([a, b]), [{ accepted: 1, dropped: 0 }, { accepted: 2, dropped: 0 }]);
+  const { results } = await raw.prepare('SELECT d.text, d.reporters, d.confirmed, count(r.user_id) AS reps FROM drops d JOIN reports r ON r.drop_id = d.id GROUP BY d.id ORDER BY d.at').all();
+  assert.deepEqual(results.map((x) => ({ ...x })), [
+    { text: CRAFT, reporters: 1, confirmed: 0, reps: 1 },
+    { text: DUNGEON, reporters: 1, confirmed: 0, reps: 1 },
+    { text: GACHA, reporters: 2, confirmed: 1, reps: 2 },
+  ]);
+  assert.equal((await one(raw, 'SELECT SUM(n) n FROM daily')).n, 3);
+  assert.equal((await one(raw, 'SELECT SUM(n) n FROM totals')).n, 3);
+});
+
+test('interleaved same-text pairs stay two drops with two reporters each', async () => {
+  const raw = openTestDb();
+  const g = gated(raw);
+  const a = up(g.db, 'A', [{ at: T, text: GACHA }, { at: T + 800, text: GACHA }]);
+  const b = up(g.db, 'B', [{ at: T + 100, text: GACHA }, { at: T + 900, text: GACHA }]);
+  const c = up(g.db, 'C', [{ at: T + 50, text: GACHA }]);
+  await flush();
+  await g.release();
+  await Promise.all([a, b, c]);
+  const { results } = await raw.prepare('SELECT reporters, confirmed FROM drops ORDER BY at').all();
+  assert.deepEqual(results.map((x) => ({ ...x })), [{ reporters: 2, confirmed: 1 }, { reporters: 2, confirmed: 1 }]);
+  assert.equal((await one(raw, 'SELECT COUNT(*) c FROM reports')).c, 4);
+  assert.equal((await one(raw, 'SELECT SUM(n) n FROM daily')).n, 2);
+  assert.equal((await one(raw, 'SELECT SUM(n) n FROM totals')).n, 2);
+});
