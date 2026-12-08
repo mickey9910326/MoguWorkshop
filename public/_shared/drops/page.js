@@ -63,7 +63,7 @@ const serverSeg = () => seg('server', SERVERS.map((s) => [s, s]), st.server);
 const rangeSeg = () => seg('range', RANGES, st.range);
 
 function feedTable(rows, { noKind = false } = {}) {
-  return `<table class="${noKind ? 'nokind' : ''}"><thead><tr><th>時間</th><th>種類</th><th>名字</th><th>物品</th>`
+  return `<table class="feed${noKind ? ' nokind' : ''}"><thead><tr><th>時間</th><th>種類</th><th>名字</th><th>物品</th>`
     + '<th class="src-col">來源</th><th>頻道</th></tr></thead><tbody>'
     + rows.map(feedRowHtml).join('') + '</tbody></table>';
 }
@@ -148,8 +148,8 @@ async function renderStats(route) {
   else {
     const rows = shareRows(statRows, official, aliasMap);
     const oh = official ? '<th class="num">官方占比</th><th class="num">官方機率</th>' : '';
-    share = `<table><thead><tr><th>物品</th><th class="num">出貨次數</th><th class="num">占比</th>${oh}<th class="meter-cell"></th><th>最近一次</th></tr></thead><tbody>`
-      + rows.map((r) => `<tr class="${r.n ? '' : 'zero'}"><td><a href="${e(buildHash({ view: 'item', item: r.item }))}">${e(r.item)}</a></td>`
+    share = `<table class="share${official ? ' off' : ''}"><thead><tr><th>物品</th><th class="num">出貨次數</th><th class="num">占比</th>${oh}<th class="meter-cell"></th><th>最近一次</th></tr></thead><tbody>`
+      + rows.map((r) => `<tr class="${r.n ? '' : 'zero'}"><td class="it"><a href="${e(buildHash({ view: 'item', item: r.item }))}">${e(r.item)}</a></td>`
         + `<td class="num">${r.n}</td><td class="num">${r.pct}</td>`
         + (official ? `<td class="num">${e(r.offShare)}</td><td class="num">${e(r.offPct)}</td>` : '')
         + `<td class="meter-cell"><div class="meter" style="width:${r.bar.toFixed(1)}%"></div></td>`

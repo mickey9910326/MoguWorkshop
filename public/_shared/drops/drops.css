@@ -65,9 +65,37 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
 .more button[disabled] { color: var(--muted); cursor: default; border-color: var(--line); }
 
 @media (max-width: 640px) {
-  #view .meter-cell { width: 25%; }
-  .src-col { display: none; }
   .seg button { padding: 5px 10px; }
-  #view td, #view th { padding: 6px 6px; }
+  #view .card { padding: 12px; }
+
+  /* Phones: each row becomes two lines so the item name gets the full width. */
+  #view table.feed, #view table.feed tbody, #view table.share, #view table.share thead, #view table.share tbody { display: block; }
+  #view table.feed thead { display: none; }
+  #view table.feed tr {
+    display: grid; grid-template-columns: auto auto 1fr auto; column-gap: 8px; row-gap: 2px;
+    align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line);
+  }
+  #view table.feed tr:last-child { border-bottom: 0; }
+  #view table.feed td { padding: 0; border: 0; }
+  #view table.feed .t { grid-row: 1; grid-column: 1; }
+  #view table.feed .kd { grid-row: 1; grid-column: 2; }
+  #view table.feed .nm { grid-row: 1; grid-column: 3; }
+  #view table.feed .ch { grid-row: 1; grid-column: 4; text-align: right; }
+  #view table.feed .it { grid-row: 2; grid-column: 1 / 4; }
+  #view table.feed .src-col { grid-row: 2; grid-column: 4; text-align: right; }
+  #view table.feed.nokind .kd { display: none; }
+
+  #view table.share { --cols: 3; }
+  #view table.share.off { --cols: 5; }
+  #view table.share tr {
+    display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line);
+  }
+  #view table.share th:first-child { display: none; }
+  #view table.share th, #view table.share td:not(.it) { text-align: right; }
+  #view table.share tbody tr:last-child { border-bottom: 0; }
+  #view table.share td, #view table.share th { padding: 0; border: 0; }
+  #view table.share .it { grid-column: 1 / -1; }
+  #view table.share .meter-cell { display: none; }
 }
-.nokind th:nth-child(2), .nokind td:nth-child(2) { display: none; }
+.nokind .kd, .nokind th:nth-child(2) { display: none; }
