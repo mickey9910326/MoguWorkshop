@@ -1,0 +1,67 @@
+# Deploy after a gacha table change lands on main, then regroup only the drops it affects.
+# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Note: this deploys all of main, so other merged-but-undeployed changes go out too.
+name: gacha deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/_shared/drops/gacha/**'
+      - 'src/drops/gacha-data.js'
+  workflow_dispatch:
+    inputs:
+      since_ref:
+        description: 'Regroup what changed in the gacha tables since this commit (empty = skip regrouping)'
+        required: false
+
+concurrency:
+  group: gacha-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: Deploy the Worker
+        run: npx wrangler deploy
+
+      - name: Build the regrouping SQL
+        env:
+          SINCE_REF: ${{ github.event_name == 'push' && github.event.before || inputs.since_ref }}
+        run: |
+          : > resub.sql
+          if [ -z "$SINCE_REF" ] || ! git cat-file -e "$SINCE_REF^{commit}" 2>/dev/null; then
+            echo "No usable base commit ($SINCE_REF); skipping regrouping."
+          else
+            node tools/drops-resub.mjs --since-ref "$SINCE_REF" > resub.sql
+          fi
+          wc -c resub.sql
+
+      - name: Regroup affected drops on D1
+        run: |
+          if [ -s resub.sql ]; then
+            npx wrangler d1 execute moguworkshop-drops --remote --file resub.sql -y
+          else
+            echo "Nothing to regroup."
+          fi

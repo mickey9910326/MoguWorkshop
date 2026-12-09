@@ -1,4 +1,9 @@
 // Emit SQL that re-assigns drops.sub for gacha rows from the bundled box tables.
+//   node tools/drops-resub.mjs                  everything (cost grows with all data)
+//   node tools/drops-resub.mjs --since <iso|ms>  only drops at or after that time
+//   node tools/drops-resub.mjs --since-ref <git ref>
+//       only what changed in the gacha tables since that commit; prints nothing if nothing did
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const UNGROUPED = '未分組';
@@ -22,7 +27,16 @@ function expr(data, rawItem) {
   return `CASE ${whens.join(' ')} ELSE ${fallback} END`;
 }
 
-export function resubSql(data) {
+// Start of the Taiwan day containing ms, and that day as YYYY-MM-DD.
+function taipeiDay(ms) {
+  const start = Math.floor((ms + TAIPEI_MS) / 86400_000) * 86400_000 - TAIPEI_MS;
+  return { start, day: new Date(start + TAIPEI_MS).toISOString().slice(0, 10) };
+}
+
+// With since (ms), only gacha drops at or after it are re-assigned; daily is rebuilt from that
+// Taiwan day on and totals only for the (server, item) pairs seen since then.
+export function resubSql(data, { since = null } = {}) {
+  const win = since == null ? '' : ` AND at >= ${Math.floor(since)}`;
   const m = data.manual || {};
   const raws = new Set(Object.keys(m.aliases || {}));
   for (const b of data.boxes) for (const i of b.items) raws.add(i.item);
@@ -39,7 +53,7 @@ export function resubSql(data) {
   for (const [e, names] of groups) {
     for (let i = 0; i < names.length; i += CHUNK) {
       const list = names.slice(i, i + CHUNK).map(q).join(',');
-      out.push(`UPDATE drops SET sub = ${e} WHERE kind = '轉蛋' AND item IN (${list}) AND sub <> (${e});`);
+      out.push(`UPDATE drops SET sub = ${e} WHERE kind = '轉蛋'${win} AND item IN (${list}) AND sub <> (${e});`);
     }
   }
   // Known names go into a scratch table in bounded batches, so no statement grows with the box count.
@@ -48,25 +62,91 @@ export function resubSql(data) {
   for (let i = 0; i < all.length; i += CHUNK) {
     out.push(`INSERT OR IGNORE INTO resub_known (item) VALUES ${all.slice(i, i + CHUNK).map((n) => `(${q(n)})`).join(',')};`);
   }
-  out.push(`UPDATE drops SET sub = ${q(UNGROUPED)} WHERE kind = '轉蛋' AND item NOT IN (SELECT item FROM resub_known) AND sub <> ${q(UNGROUPED)};`);
+  out.push(`UPDATE drops SET sub = ${q(UNGROUPED)} WHERE kind = '轉蛋'${win} AND item NOT IN (SELECT item FROM resub_known) AND sub <> ${q(UNGROUPED)};`);
   out.push('DROP TABLE resub_known;');
+
+  const DAY = `strftime('%Y-%m-%d', (at + ${TAIPEI_MS}) / 1000, 'unixepoch')`;
+  if (since != null) {
+    const { start, day } = taipeiDay(since);
+    out.push('DROP TABLE IF EXISTS resub_keys;', 'CREATE TABLE resub_keys (server TEXT, item TEXT, PRIMARY KEY (server, item));');
+    out.push(`INSERT OR IGNORE INTO resub_keys (server, item) SELECT DISTINCT server, item FROM drops WHERE kind = '轉蛋'${win};`);
+    out.push(`DELETE FROM daily WHERE kind = '轉蛋' AND day >= '${day}';`);
+    out.push(`INSERT OR REPLACE INTO daily (server, kind, sub, item, day, n, last_at)
+SELECT server, kind, sub, item, ${DAY}, count(*), max(at)
+FROM drops WHERE kind = '轉蛋' AND hidden = 0 AND at >= ${start} GROUP BY server, kind, sub, item, ${DAY};`);
+    out.push(`DELETE FROM totals WHERE kind = '轉蛋' AND (server, item) IN (SELECT server, item FROM resub_keys);`);
+    out.push(`INSERT OR REPLACE INTO totals (server, kind, sub, item, n, last_at)
+SELECT server, kind, sub, item, count(*), max(at) FROM drops
+WHERE kind = '轉蛋' AND hidden = 0 AND (server, item) IN (SELECT server, item FROM resub_keys) GROUP BY server, kind, sub, item;`);
+    out.push('DROP TABLE resub_keys;');
+    return out.join('\n') + '\n';
+  }
 
   // Aggregates count visible rows only (hiding a drop subtracts it from daily/totals).
   out.push(`DELETE FROM daily WHERE kind = '轉蛋';`);
   out.push(`INSERT OR REPLACE INTO daily (server, kind, sub, item, day, n, last_at)
-SELECT server, kind, sub, item, strftime('%Y-%m-%d', (at + ${TAIPEI_MS}) / 1000, 'unixepoch'), count(*), max(at)
-FROM drops WHERE kind = '轉蛋' AND hidden = 0 GROUP BY server, kind, sub, item, strftime('%Y-%m-%d', (at + ${TAIPEI_MS}) / 1000, 'unixepoch');`);
+SELECT server, kind, sub, item, ${DAY}, count(*), max(at)
+FROM drops WHERE kind = '轉蛋' AND hidden = 0 GROUP BY server, kind, sub, item, ${DAY};`);
   out.push(`DELETE FROM totals WHERE kind = '轉蛋';`);
   out.push(`INSERT OR REPLACE INTO totals (server, kind, sub, item, n, last_at)
 SELECT server, kind, sub, item, count(*), max(at) FROM drops WHERE kind = '轉蛋' AND hidden = 0 GROUP BY server, kind, sub, item;`);
   return out.join('\n') + '\n';
 }
 
-async function main() {
+// Earliest time whose grouping can differ between two versions of the gacha tables:
+// the start of every added, removed or changed box, and of every box holding an item whose
+// alias or forced box changed. null when nothing that affects grouping changed.
+export function sinceForChange(before, after) {
+  const starts = [];
+  const byId = (d) => new Map(d.boxes.map((b) => [b.id, b]));
+  const [a, b] = [byId(before), byId(after)];
+  for (const id of new Set([...a.keys(), ...b.keys()])) {
+    if (JSON.stringify(a.get(id)) !== JSON.stringify(b.get(id))) starts.push((b.get(id) || a.get(id)).start);
+  }
+  const names = new Set();
+  const boxIds = new Set();
+  for (const key of ['aliases', 'items']) {
+    const x = (before.manual || {})[key] || {};
+    const y = (after.manual || {})[key] || {};
+    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
+      if (x[k] === y[k]) continue;
+      names.add(k);
+      if (key === 'aliases') { if (x[k]) names.add(x[k]); if (y[k]) names.add(y[k]); }
+      else { if (x[k]) boxIds.add(x[k]); if (y[k]) boxIds.add(y[k]); }
+    }
+  }
+  for (const d of [before, after]) {
+    for (const box of d.boxes) {
+      if (boxIds.has(box.id) || box.items.some((i) => names.has(i.item))) starts.push(box.start);
+    }
+  }
+  return starts.length ? Math.min(...starts.map((s) => Date.parse(s))) : null;
+}
+
+function gachaAt(ref) {
+  const show = (path) => JSON.parse(execFileSync('git', ['show', `${ref}:public/_shared/drops/gacha/${path}`], { encoding: 'utf8' }));
+  const index = show('index.json');
+  return { boxes: index.boxes.map((b) => show(`${b.id}.json`)), manual: show('manual.json') };
+}
+
+async function main(flag, value) {
   const { default: data } = await import('../src/drops/gacha-data.js');
-  process.stdout.write(resubSql(data));
+  if (!flag) return process.stdout.write(resubSql(data));
+  if (flag === '--since') {
+    const since = /^\d+$/.test(value || '') ? Number(value) : Date.parse(value);
+    if (!Number.isFinite(since)) throw new Error(`bad --since: ${value}`);
+    return process.stdout.write(resubSql(data, { since }));
+  }
+  if (flag === '--since-ref') {
+    if (!value) throw new Error('--since-ref needs a git ref');
+    const since = sinceForChange(gachaAt(value), data);
+    if (since == null) return;
+    console.error(`resub since ${new Date(since).toISOString()}`);
+    return process.stdout.write(resubSql(data, { since }));
+  }
+  throw new Error('usage: node tools/drops-resub.mjs [--since <iso|ms> | --since-ref <git ref>]');
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main().catch((e) => { console.error(e.message); process.exit(1); });
+  main(...process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(1); });
 }
