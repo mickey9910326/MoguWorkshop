@@ -34,6 +34,9 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
 
 #view table { border-collapse: collapse; width: 100%; }
 #view th { color: var(--muted); font-weight: 400; text-align: left; font-size: 13px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; white-space: nowrap; }
+.sort:hover { color: var(--ink); }
+th[aria-sort="ascending"] .sort, th[aria-sort="descending"] .sort { color: var(--ink); }
 #view td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 #view tr:last-child td { border-bottom: 0; }
 .t { font-family: var(--font-num); color: var(--muted); white-space: nowrap; font-size: 13px; }
@@ -77,7 +80,10 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
 
   /* Phones: each row becomes two lines so the item name gets the full width. */
   #view table.feed, #view table.feed tbody, #view table.share, #view table.share thead, #view table.share tbody { display: block; }
-  #view table.feed thead { display: none; }
+  /* The header becomes one row of small sort buttons above the stacked rows. */
+  #view table.feed thead { display: block; }
+  #view table.feed thead tr { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 0 8px; }
+  #view table.feed th { padding: 0; border: 0; }
   #view table.feed tr {
     display: grid; grid-template-columns: auto auto auto 1fr auto; column-gap: 8px; row-gap: 2px;
     align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line);
@@ -99,10 +105,11 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
     display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line);
   }
-  #view table.share th:first-child { display: none; }
-  #view table.share th, #view table.share td:not(.it) { text-align: right; }
+  #view table.share th:first-child { grid-column: 1 / -1; }
+  #view table.share th:not(:first-child), #view table.share td:not(.it) { text-align: right; }
   #view table.share tbody tr:last-child { border-bottom: 0; }
   #view table.share td, #view table.share th { padding: 0; border: 0; }
+  #view table.share .sort { white-space: normal; }
   #view table.share .it { grid-column: 1 / -1; }
   #view table.share .meter-cell { display: none; }
 }

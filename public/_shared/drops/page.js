@@ -2,6 +2,7 @@
 import {
   escapeHtml as e, SHARE_NOTE, STAT_KINDS, RANGES, parseHash, buildHash, filterFeed, kindCounts, subCounts,
   shareRows, sTotalOf, officialNote, feedRowHtml, itemLineHtml, emptyHtml, fmtTime, gachaGroups, crumbSub, newRows,
+  SHARE_COLS, FEED_COLS, DEFAULT_FEED_SORT, defaultShareSort, nextSort, sortShare, sortFeed, sortTh,
 } from './model.js';
 
 const SERVERS = ['全部', '娜歐', '貝婷', '愛麗沙'];
@@ -14,6 +15,9 @@ const REFRESH_MS = 65_000; // just past the 60 s edge cache, so each refresh can
 const st = { server: '全部', range: '30d', kind: '全部', sub: '全部', q: '' };
 const feedData = { server: null, rows: [], done: false, loading: false, error: false };
 let token = 0;
+// Per-table sort picked by clicking a header; cleared on every hash change so each view starts at its default.
+let sorts = {};
+let currentShareDefault = defaultShareSort(null); // what the share table on screen is sorted by when sorts.share is unset
 
 const $ = (s) => document.querySelector(s);
 const view = () => $('#view');
@@ -63,11 +67,11 @@ function seg(act, items, cur, cls = '') {
 const serverSeg = () => seg('server', SERVERS.map((s) => [s, s]), st.server);
 const rangeSeg = () => seg('range', RANGES, st.range);
 
-function feedTable(rows, { noKind = false } = {}) {
+function feedTable(rows, { noKind = false, table = 'feed' } = {}) {
   const cls = ['feed', noKind && 'nokind'].filter(Boolean).join(' ');
-  return `<table class="${cls}"><thead><tr><th>時間</th><th class="kd">種類</th><th class="sv">伺服器</th><th class="nm">名字</th><th>物品</th>`
-    + '<th class="src-col">來源</th><th>頻道</th></tr></thead><tbody>'
-    + rows.map(feedRowHtml).join('') + '</tbody></table>';
+  const sort = sorts[table] ?? DEFAULT_FEED_SORT;
+  return `<table class="${cls}"><thead><tr>${FEED_COLS.map((c) => sortTh(table, c, sort)).join('')}</tr></thead><tbody>`
+    + sortFeed(rows, sort).map(feedRowHtml).join('') + '</tbody></table>';
 }
 
 const card = (inner) => `<div class="card">${inner}</div>`;
@@ -166,9 +170,12 @@ async function renderStats(route) {
   let share;
   if (!statRows.length && !official) share = '<div class="empty">這段期間沒有紀錄</div>';
   else {
-    const rows = shareRows(statRows, official, aliasMap);
-    const oh = official ? '<th class="num">官方占比</th><th class="num">官方機率</th>' : '';
-    share = `<table class="share${official ? ' off' : ''}"><thead><tr><th>物品</th><th class="num">出貨次數</th><th class="num">占比</th>${oh}<th class="meter-cell"></th><th>最近一次</th></tr></thead><tbody>`
+    currentShareDefault = defaultShareSort(official);
+    const sort = sorts.share ?? currentShareDefault;
+    const rows = sortShare(shareRows(statRows, official, aliasMap), sort);
+    const cols = SHARE_COLS.filter((c) => official || (c.key !== 'offShare' && c.key !== 'offPct'));
+    const ths = cols.map((c) => (c.key === 'last_at' ? '<th class="meter-cell"></th>' : '') + sortTh('share', c, sort)).join('');
+    share = `<table class="share${official ? ' off' : ''}"><thead><tr>${ths}</tr></thead><tbody>`
       + rows.map((r) => `<tr class="${r.n ? '' : 'zero'}"><td class="it"><a href="${e(buildHash({ view: 'item', item: r.item }))}">${e(r.item)}</a></td>`
         + `<td class="num">${r.n}</td><td class="num">${r.pct}</td>`
         + (official ? `<td class="num">${e(r.offShare)}</td><td class="num">${e(r.offPct)}</td>` : '')
@@ -179,7 +186,7 @@ async function renderStats(route) {
       share += officialNote(official, sTotalOf(official));
     }
   }
-  const recentCard = recent.length ? card(`<h2>近期上廣</h2>${feedTable(recent, { noKind: true })}`) : '';
+  const recentCard = recent.length ? card(`<h2>近期上廣</h2>${feedTable(recent, { noKind: true, table: 'recent' })}`) : '';
   const total = statRows.reduce((a, r) => a + r.n, 0);
   return head + card(`<h2>出貨計算 <small>${e(SHARE_NOTE)}總次數：${total}</small></h2>${share}`) + recentCard;
 }
@@ -199,7 +206,7 @@ async function renderItem(route) {
   return `<div class="crumb"><a href="${e(back)}">統計</a> › ${e(name)}</div>
     <div class="bar">${serverSeg()}${rangeSeg()}</div>
     <h2 class="itemtitle">${e(name)}${tag}</h2>${itemLineHtml({ rows, kind, map })}
-    ${rows.length ? card(`<h2>誰出的</h2>${feedTable(rows, { noKind: true })}`) : card(emptyHtml(st.server))}`;
+    ${rows.length ? card(`<h2>誰出的</h2>${feedTable(rows, { noKind: true, table: 'who' })}`) : card(emptyHtml(st.server))}`;
 }
 
 // ---- render loop ----
@@ -234,6 +241,15 @@ const ACTIONS = {
   range(v) { st.range = v; render(); },
   kind(v) { st.kind = v; st.sub = '全部'; render(); },
   sub(v) { st.sub = v; render(); },
+  sort(v) {
+    const [table, key] = v.split(':');
+    const cols = table === 'share' ? SHARE_COLS : FEED_COLS;
+    const cur = sorts[table] ?? (table === 'share' ? currentShareDefault : DEFAULT_FEED_SORT);
+    sorts[table] = nextSort(cur, key, cols);
+    const body = table === 'feed' && $('#feed-body');
+    if (body) body.innerHTML = feedBodyHtml(); // keeps the search box and its IME state
+    else render();
+  },
   skind(v) { go({ view: 'stats', kind: v }); },
   ssub(v) {
     const { kind } = parseHash(location.hash);
@@ -295,5 +311,5 @@ function search(ev) {
 document.addEventListener('input', search);
 document.addEventListener('compositionend', search);
 
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { sorts = {}; render(); window.scrollTo(0, 0); });
 render();
