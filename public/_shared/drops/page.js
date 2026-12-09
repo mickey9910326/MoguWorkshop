@@ -63,9 +63,8 @@ function seg(act, items, cur, cls = '') {
 const serverSeg = () => seg('server', SERVERS.map((s) => [s, s]), st.server);
 const rangeSeg = () => seg('range', RANGES, st.range);
 
-// The server column is hidden when one server is picked: every row would say the same.
 function feedTable(rows, { noKind = false } = {}) {
-  const cls = ['feed', noKind && 'nokind', st.server !== '全部' && 'noserver'].filter(Boolean).join(' ');
+  const cls = ['feed', noKind && 'nokind'].filter(Boolean).join(' ');
   return `<table class="${cls}"><thead><tr><th>時間</th><th class="kd">種類</th><th class="sv">伺服器</th><th class="nm">名字</th><th>物品</th>`
     + '<th class="src-col">來源</th><th>頻道</th></tr></thead><tbody>'
     + rows.map(feedRowHtml).join('') + '</tbody></table>';
