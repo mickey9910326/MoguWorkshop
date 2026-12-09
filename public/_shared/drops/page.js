@@ -1,7 +1,7 @@
 // /drops/ 出貨紀錄: hash-routed views over /api/drops/*; all markup helpers come from model.js.
 import {
   escapeHtml as e, SHARE_NOTE, STAT_KINDS, RANGES, parseHash, buildHash, filterFeed, kindCounts, subCounts,
-  shareRows, sTotalOf, officialNote, feedRowHtml, itemLineHtml, emptyHtml, fmtTime,
+  shareRows, sTotalOf, officialNote, feedRowHtml, itemLineHtml, emptyHtml, fmtTime, gachaGroups, crumbSub, newRows,
 } from './model.js';
 
 const SERVERS = ['全部', '娜歐', '貝婷', '愛麗沙'];
@@ -9,9 +9,10 @@ const FEED_KINDS = ['全部', '副本', '轉蛋', '製作', '其他'];
 const UNGROUPED = '未分組';
 const PAGE = 300;
 const TTL = 60_000;
+const REFRESH_MS = 65_000; // just past the 60 s edge cache, so each refresh can see new rows
 
 const st = { server: '全部', range: '30d', kind: '全部', sub: '全部', q: '' };
-const feedData = { server: null, rows: [], done: false, loading: false };
+const feedData = { server: null, rows: [], done: false, loading: false, error: false };
 let token = 0;
 
 const $ = (s) => document.querySelector(s);
@@ -62,8 +63,10 @@ function seg(act, items, cur, cls = '') {
 const serverSeg = () => seg('server', SERVERS.map((s) => [s, s]), st.server);
 const rangeSeg = () => seg('range', RANGES, st.range);
 
+// The server column is hidden when one server is picked: every row would say the same.
 function feedTable(rows, { noKind = false } = {}) {
-  return `<table class="feed${noKind ? ' nokind' : ''}"><thead><tr><th>時間</th><th>種類</th><th>名字</th><th>物品</th>`
+  const cls = ['feed', noKind && 'nokind', st.server !== '全部' && 'noserver'].filter(Boolean).join(' ');
+  return `<table class="${cls}"><thead><tr><th>時間</th><th class="kd">種類</th><th class="sv">伺服器</th><th class="nm">名字</th><th>物品</th>`
     + '<th class="src-col">來源</th><th>頻道</th></tr></thead><tbody>'
     + rows.map(feedRowHtml).join('') + '</tbody></table>';
 }
@@ -76,11 +79,11 @@ const failHtml = () => card('<div class="empty">暫時讀不到資料，請稍�
 async function loadFeed(more = false) {
   if (!more && feedData.server === st.server) return;
   const server = st.server;
-  const before = more ? feedData.rows.at(-1)?.at : undefined;
-  const rows = await api('feed', { server, before });
+  const last = more ? feedData.rows.at(-1) : null;
+  const rows = await api('feed', { server, before: last?.at, beforeId: last?.id });
   if (server !== st.server) return;
   if (more && feedData.server === server) feedData.rows = feedData.rows.concat(rows);
-  else Object.assign(feedData, { server, rows });
+  else Object.assign(feedData, { server, rows, error: false });
   feedData.done = rows.length < PAGE;
 }
 
@@ -96,7 +99,8 @@ function feedBodyHtml() {
   else if (!rows.length) body = '<div class="empty">沒有符合的紀錄</div>';
   else body = feedTable(rows);
   const more = all.length && !feedData.done
-    ? `<div class="more"><button type="button" data-act="more"${feedData.loading ? ' disabled' : ''}>${feedData.loading ? '載入中…' : '載入更多'}</button></div>`
+    ? `<div class="more"><button type="button" data-act="more"${feedData.loading ? ' disabled' : ''}>${feedData.loading ? '載入中…' : '載入更多'}</button>`
+      + `${feedData.error ? '<span class="note">載入失敗，請再按一次。</span>' : ''}</div>`
     : '';
   return `<div class="bar">${seg('kind', kinds, st.kind)}</div>
     ${subs.length ? `<div class="bar subseg">${seg('sub', [['全部', '全部', counts[st.kind]], ...subs.map(([s, n]) => [s, s, n])], st.sub, ' sub')}</div>` : ''}
@@ -121,6 +125,23 @@ function statSubs(kindFeed, kind, sub, boxList) {
   return names;
 }
 
+// Gacha: boxes still on sale as buttons, ended ones (and 未分組) in a drop-down.
+function gachaBar(boxList, subs, sub) {
+  const { active, past } = gachaGroups(boxList, Date.now());
+  const known = new Set([...active, ...past.map((p) => p.name)]);
+  const extra = subs.filter((s) => !known.has(s) && s !== UNGROUPED);
+  const buttons = [['全部', '全部'], ...active.map((s) => [s, s]), ...extra.map((s) => [s, s])];
+  const others = [...past.map((p) => [p.name, p.label]), ...(subs.includes(UNGROUPED) ? [[UNGROUPED, UNGROUPED]] : [])];
+  const inList = others.some(([v]) => v === sub);
+  const pick = others.length
+    ? `<select class="pick${inList ? ' on' : ''}" data-act="ssub" aria-label="過去的轉蛋">`
+      + `<option value=""${inList ? '' : ' selected'} disabled>過去的轉蛋…</option>`
+      + others.map(([v, label]) => `<option value="${e(v)}"${v === sub ? ' selected' : ''}>${e(label)}</option>`).join('')
+      + '</select>'
+    : '';
+  return `<div class="bar subseg">${seg('ssub', buttons, sub, ' sub')}${pick}</div>`;
+}
+
 async function renderStats(route) {
   const kind = STAT_KINDS.some(([k]) => k === route.kind) ? route.kind : '副本';
   const sub = kind !== '製作' && route.sub ? route.sub : '全部';
@@ -135,8 +156,8 @@ async function renderStats(route) {
   const [official, aliasMap] = box ? await Promise.all([boxDetail(box), aliases()]) : [null, {}];
 
   const subs = kind === '製作' ? [] : statSubs(kindFeed, kind, sub, boxList);
-  const subBar = subs.length
-    ? `<div class="bar subseg">${seg('ssub', [['全部', '全部'], ...subs.map((s) => [s, s])], sub, ' sub')}</div>` : '';
+  const subBar = kind === '轉蛋' ? gachaBar(boxList, subs, sub)
+    : subs.length ? `<div class="bar subseg">${seg('ssub', [['全部', '全部'], ...subs.map((s) => [s, s])], sub, ' sub')}</div>` : '';
   const note = kind === '轉蛋'
     ? '<p class="note">上廣沒寫是哪個轉蛋，分組取自官方機率頁，表上沒有的放「未分組」。</p>' : '';
   const head = `<div class="bar">${serverSeg()}${seg('skind', STAT_KINDS, kind)}</div>${subBar}<div class="bar">${rangeSeg()}</div>${note}`;
@@ -173,7 +194,8 @@ async function renderItem(route) {
     const subs = new Set(rows.map((r) => r.sub).filter((s) => s && s !== UNGROUPED));
     if (subs.size === 1 && rows.every((r) => r.sub !== UNGROUPED)) map = boxList.find((b) => b.name === [...subs][0]) ?? null;
   }
-  const back = STAT_KINDS.some(([k]) => k === kind) ? buildHash({ view: 'stats', kind }) : '#stats';
+  const backSub = crumbSub(rows, kind);
+  const back = STAT_KINDS.some(([k]) => k === kind) ? buildHash({ view: 'stats', kind, ...(backSub ? { sub: backSub } : {}) }) : '#stats';
   const tag = kind ? ` <span class="k ${e(kind)}">${e(kind)}</span>` : '';
   return `<div class="crumb"><a href="${e(back)}">統計</a> › ${e(name)}</div>
     <div class="bar">${serverSeg()}${rangeSeg()}</div>
@@ -226,8 +248,9 @@ const ACTIONS = {
     btn.textContent = '載入中…';
     try {
       await loadFeed(true);
+      feedData.error = false;
     } catch {
-      /* leave the button so the user can retry */
+      feedData.error = true; // the button stays, with a note, so the user can retry
     }
     feedData.loading = false;
     render();
@@ -239,6 +262,29 @@ document.addEventListener('click', (ev) => {
   if (!btn) return;
   ACTIONS[btn.dataset.act]?.(btn.dataset.v, btn);
 });
+
+document.addEventListener('change', (ev) => {
+  const sel = ev.target.closest?.('#view select[data-act]');
+  if (sel && sel.value) ACTIONS[sel.dataset.act]?.(sel.value, sel);
+});
+
+// 最新 picks up new rows on its own: every REFRESH_MS while the tab is visible, and when it
+// becomes visible again. Only #feed-body is redrawn, so the search box keeps its text and focus.
+async function refreshFeed() {
+  if (parseHash(location.hash).view !== 'feed' || document.hidden || feedData.loading || feedData.server !== st.server) return;
+  const server = st.server;
+  let fresh;
+  try { fresh = await api('feed', { server }); } catch { return; }
+  if (server !== st.server || feedData.server !== server) return;
+  if (feedData.rows.some((r) => r.id == null)) return; // rows cached before ids existed
+  const add = newRows(fresh, feedData.rows);
+  if (!add.length) return;
+  feedData.rows = add.concat(feedData.rows);
+  const body = $('#feed-body');
+  if (body) body.innerHTML = feedBodyHtml();
+}
+setInterval(refreshFeed, REFRESH_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFeed(); });
 
 // Search only redraws #feed-body; mid-composition (Zhuyin, Cangjie) input waits for compositionend.
 function search(ev) {

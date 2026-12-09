@@ -119,13 +119,16 @@ function sinceDay(range, nowMs) {
   return taipeiDay(nowMs - (RANGE_DAYS[range] - 1) * DAY);
 }
 
-export async function feed(db, { server = null, kind, sub, before, limit = 300 }) {
+// Pages go newest first by (at, id); the cursor is the last row's at and id, so rows sharing
+// one millisecond across a page boundary are neither skipped nor repeated.
+export async function feed(db, { server = null, kind, sub, before, beforeId, limit = 300 }) {
   const conds = ['hidden = 0'];
   const args = [];
   where(conds, args, [['server', server], ['kind', kind], ['sub', sub]]);
-  if (before != null) { conds.push('at < ?'); args.push(before); }
+  if (before != null && beforeId != null) { conds.push('(at < ? OR (at = ? AND id < ?))'); args.push(before, before, beforeId); }
+  else if (before != null) { conds.push('at < ?'); args.push(before); }
   const { results } = await db.prepare(
-    `SELECT ${COLS} FROM drops WHERE ${conds.join(' AND ')} ORDER BY at DESC LIMIT ?`,
+    `SELECT id, ${COLS} FROM drops WHERE ${conds.join(' AND ')} ORDER BY at DESC, id DESC LIMIT ?`,
   ).bind(...args, limit).all();
   return masked(results);
 }

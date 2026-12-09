@@ -49,6 +49,12 @@ test('wrong prefix / bad base64 / too short are invalid', async () => {
   assert.deepEqual(await verifyCode(VECTORS[0][2], '', now), inv);
 });
 
+test('codes issued more than 5 minutes in the future are refused', async () => {
+  const [issuedAt, userId, code] = VECTORS[0];
+  assert.deepEqual(await verifyCode(code, PUB_HEX, issuedAt - 300), { ok: true, userId, issuedAt });
+  assert.deepEqual(await verifyCode(code, PUB_HEX, issuedAt - 301), { ok: false, reason: 'invalid' });
+});
+
 test('expired after 30 days', async () => {
   const [issuedAt, , code] = VECTORS[0];
   assert.equal(VALIDITY_SEC, 30 * 24 * 3600);

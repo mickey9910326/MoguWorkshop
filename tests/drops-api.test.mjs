@@ -103,7 +103,7 @@ test('bad query params get 400', async () => {
   for (const q of [
     'feed?kind=abc', 'feed?server=台北', 'stats?kind=副本&range=1y', 'stats?range=7d', 'stats?kind=abc',
     'item?item=', 'item?server=娜歐', 'item?item=x&range=1y',
-    'feed?sub=B1', 'feed?limit=0', 'feed?limit=301', 'feed?limit=1.5', 'feed?limit=x',
+    'feed?sub=B1', 'feed?beforeId=3', 'feed?before=1&beforeId=1.5', 'feed?limit=0', 'feed?limit=301', 'feed?limit=1.5', 'feed?limit=x',
   ]) {
     assert.equal((await call(new Request('https://x.test/api/drops/' + q))).status, 400, q);
   }

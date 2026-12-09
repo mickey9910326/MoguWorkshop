@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { checkBox } from './gacha-check.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+// A stuck official page must not hang the scheduled run.
+export const FETCH_TIMEOUT_MS = 20_000;
 export const BASE = 'https://mabinogi-event.beanfun.com/EventAD/EventAD?EventADID=';
 const ENTITIES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
@@ -93,7 +95,7 @@ async function main(arg, ...flags) {
   if (!arg) throw new Error('usage: node tools/gacha-fetch.mjs <EventADID|url> [--force] | --rebuild');
   const id = idFromArg(arg);
   const url = BASE + id;
-  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; gacha-fetch)' } });
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; gacha-fetch)' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   const box = parseOfficialPage(await res.text(), id, url);
   const problems = checkBox(box, readGacha().boxes);

@@ -164,7 +164,7 @@ function sourceHtml(r) {
 
 export function feedRowHtml(r) {
   return `<tr><td class="t">${fmtTime(r.at)}</td><td class="kd"><span class="k ${e(r.kind)}">${e(r.kind)}</span></td>`
-    + `<td class="nm"><span class="who">${e(r.name ?? '')}</span></td><td class="it">${itemLink(r.item)}</td>`
+    + `<td class="sv">${e(r.server ?? '')}</td><td class="nm"><span class="who">${e(r.name ?? '')}</span></td><td class="it">${itemLink(r.item)}</td>`
     + `<td class="src-col">${sourceHtml(r)}</td><td class="ch">${r.channel ? 'CH' + e(r.channel) : ''}</td></tr>`;
 }
 
@@ -186,4 +186,31 @@ export function itemLineHtml({ rows, kind, map }) {
 
 export function emptyHtml(server) {
   return `<div class="empty" data-server="${e(server ?? '')}">${EMPTY_TEXT}</div>`;
+}
+
+// Gacha boxes for the stats picker: ones on sale (or announced) now as buttons, ended ones in a
+// list newest first, so the button row does not grow with every period.
+export function gachaGroups(boxList, nowMs) {
+  const byStart = [...boxList].sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
+  const active = [];
+  const past = [];
+  for (const b of byStart) {
+    if (Date.parse(b.end) > nowMs) active.push(b.name);
+    else past.push({ name: b.name, label: `${b.name}（${dayOf(b.start)}～${dayOf(b.end)}）` });
+  }
+  return { active, past };
+}
+
+// The stats sub to go back to from an item page: the one sub every row shares, if any.
+export function crumbSub(rows, kind) {
+  if (kind !== '副本' && kind !== '轉蛋') return null;
+  const subs = new Set(rows.map((r) => r.sub));
+  const [only] = subs;
+  return subs.size === 1 && only && only !== UNGROUPED ? only : null;
+}
+
+// Rows from a fresh first page that are not on screen yet (matched by id), newest first.
+export function newRows(fresh, current) {
+  const seen = new Set(current.map((r) => r.id));
+  return fresh.filter((r) => r.id != null && !seen.has(r.id));
 }

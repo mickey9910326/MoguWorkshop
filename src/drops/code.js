@@ -1,5 +1,7 @@
 // MOGUGI activation code verification (mirrors mogugi lib/license/code.go decodeCode).
 export const VALIDITY_SEC = 30 * 24 * 3600;
+// Codes issued in the future are refused beyond this clock skew (same as mogugi's check).
+export const MAX_SKEW_SEC = 5 * 60;
 
 const PREFIX = 'MOGUGI-';
 const HEADER_LEN = 12;
@@ -41,6 +43,7 @@ export async function verifyCode(code, pubKeyHex, nowSec) {
     const dv = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
     const issuedAt = dv.getUint32(0);
     const userId = dv.getBigUint64(4).toString();
+    if (issuedAt > nowSec + MAX_SKEW_SEC) return INVALID;
     if (nowSec > issuedAt + VALIDITY_SEC) return { ok: false, reason: 'expired' };
     return { ok: true, userId, issuedAt };
   } catch {

@@ -86,17 +86,22 @@ function parseQuery(path, q) {
     before = Number(q.get('before'));
     if (!Number.isFinite(before)) return { error: 'before' };
   }
+  let beforeId;
+  if (q.get('beforeId')) {
+    beforeId = Number(q.get('beforeId'));
+    if (!Number.isInteger(beforeId) || before == null) return { error: 'beforeId' };
+  }
   let limit = MAX_FEED;
   if (q.get('limit')) {
     limit = Number(q.get('limit'));
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_FEED) return { error: 'limit' };
   }
-  return { args: { server, kind, sub, before, limit } };
+  return { args: { server, kind, sub, before, beforeId, limit } };
 }
 
 const READERS = { feed, stats, item };
 const KEY_ORDER = {
-  feed: ['server', 'kind', 'sub', 'before', 'limit'],
+  feed: ['server', 'kind', 'sub', 'before', 'beforeId', 'limit'],
   stats: ['server', 'kind', 'sub', 'range'],
   item: ['server', 'item', 'range'],
 };

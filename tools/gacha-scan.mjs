@@ -4,7 +4,7 @@
 // New boxes go live at the Thursday maintenance; ids only grow, but a lower id can be published
 // late, so the window starts a little below the highest known id.
 import { fileURLToPath } from 'node:url';
-import { parseOfficialPage, readGacha, BASE } from './gacha-fetch.mjs';
+import { parseOfficialPage, readGacha, BASE, FETCH_TIMEOUT_MS } from './gacha-fetch.mjs';
 import { checkBox } from './gacha-check.mjs';
 
 export const BELOW = 20;
@@ -31,7 +31,7 @@ async function main() {
   const found = [];
   for (const id of ids) {
     const url = BASE + id;
-    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; gacha-scan)' } });
+    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; gacha-scan)' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
     const html = await res.text();
     if (classifyPage(html) === 'gacha') {

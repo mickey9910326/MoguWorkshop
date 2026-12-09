@@ -42,7 +42,7 @@ test('feed: newest first, server filter, before, kind/sub, limit, hidden', async
   assert.equal(all.length, 3 * 4 * 15 + 1);
   for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].at >= all[i].at);
   assert.ok(!all.some((r) => r.at === NOW - H));
-  assert.deepEqual(Object.keys(all[0]), ['at', 'server', 'kind', 'sub', 'name', 'item', 'channel']);
+  assert.deepEqual(Object.keys(all[0]), ['id', 'at', 'server', 'kind', 'sub', 'name', 'item', 'channel']);
   const nao = await feed(db, { server: '娜歐' });
   assert.ok(nao.every((r) => r.server === '娜歐'));
   assert.equal(nao.length, 4 * 15 + 1);
@@ -53,6 +53,23 @@ test('feed: newest first, server filter, before, kind/sub, limit, hidden', async
   assert.deepEqual(sub.map((r) => r.item), ['副本C']);
   const gacha = await feed(db, { server: null, kind: '轉蛋' });
   assert.ok(gacha.every((r) => r.kind === '轉蛋'));
+});
+
+test('feed: the (at, id) cursor neither skips nor repeats rows sharing one millisecond', async () => {
+  const db = openTestDb();
+  for (let i = 0; i < 7; i++) {
+    await db.prepare("INSERT INTO drops (server, kind, sub, name, item, at, text) VALUES ('娜歐','製作','','某人',?,?,?)")
+      .bind(`物品${i}`, i < 5 ? NOW : NOW - 1000, `t${i}`).run();
+  }
+  const seen = [];
+  let page = await feed(db, { limit: 3 });
+  while (page.length) {
+    seen.push(...page.map((r) => r.item));
+    const last = page.at(-1);
+    page = await feed(db, { limit: 3, before: last.at, beforeId: last.id });
+  }
+  assert.equal(seen.length, 7);
+  assert.equal(new Set(seen).size, 7);
 });
 
 test('stats: 7d / 30d / all, sub filter, ordering', async () => {

@@ -44,6 +44,13 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
 .k.製作 { color: var(--k-craft); }
 .k.其他 { color: var(--k-other); }
 .who { white-space: nowrap; color: var(--muted); }
+.sv { white-space: nowrap; color: var(--muted); font-size: 13px; }
+.pick {
+  font: inherit; font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 4px 8px; cursor: pointer; max-width: 100%;
+}
+.pick.on { background: var(--accent-soft); color: var(--ink); }
+.more .note { margin: 0 0 0 10px; align-self: center; }
 .src { color: var(--muted); font-size: 13px; }
 .ch { font-family: var(--font-num); color: var(--muted); font-size: 12px; white-space: nowrap; }
 .meter { height: 8px; background: var(--accent); border-radius: 4px; min-width: 2px; }
@@ -72,18 +79,19 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
   #view table.feed, #view table.feed tbody, #view table.share, #view table.share thead, #view table.share tbody { display: block; }
   #view table.feed thead { display: none; }
   #view table.feed tr {
-    display: grid; grid-template-columns: auto auto 1fr auto; column-gap: 8px; row-gap: 2px;
+    display: grid; grid-template-columns: auto auto auto 1fr auto; column-gap: 8px; row-gap: 2px;
     align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line);
   }
   #view table.feed tr:last-child { border-bottom: 0; }
   #view table.feed td { padding: 0; border: 0; }
   #view table.feed .t { grid-row: 1; grid-column: 1; }
   #view table.feed .kd { grid-row: 1; grid-column: 2; }
-  #view table.feed .nm { grid-row: 1; grid-column: 3; }
-  #view table.feed .ch { grid-row: 1; grid-column: 4; text-align: right; }
-  #view table.feed .it { grid-row: 2; grid-column: 1 / 4; }
-  #view table.feed .src-col { grid-row: 2; grid-column: 4; text-align: right; }
-  #view table.feed.nokind .kd { display: none; }
+  #view table.feed .sv { grid-row: 1; grid-column: 3; }
+  #view table.feed .nm { grid-row: 1; grid-column: 4; }
+  #view table.feed .ch { grid-row: 1; grid-column: 5; text-align: right; }
+  #view table.feed .it { grid-row: 2; grid-column: 1 / 5; }
+  #view table.feed .src-col { grid-row: 2; grid-column: 5; text-align: right; white-space: nowrap; }
+  #view table.feed .it { min-width: 0; }
 
   #view table.share { --cols: 3; }
   #view table.share.off { --cols: 5; }
@@ -98,4 +106,4 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
   #view table.share .it { grid-column: 1 / -1; }
   #view table.share .meter-cell { display: none; }
 }
-.nokind .kd, .nokind th:nth-child(2) { display: none; }
+.nokind .kd, .noserver .sv { display: none; }

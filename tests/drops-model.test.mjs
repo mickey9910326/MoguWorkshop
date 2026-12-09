@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseHash, buildHash, filterFeed, kindCounts, subCounts, shareRows, fmtTime, endLabel,
-  officialNote, sTotalOf, feedRowHtml, itemLineHtml, emptyHtml, SHARE_NOTE, EMPTY_TEXT, STAT_KINDS, RANGES,
+  officialNote, sTotalOf, feedRowHtml, itemLineHtml, emptyHtml, SHARE_NOTE, EMPTY_TEXT, STAT_KINDS, RANGES, gachaGroups, crumbSub, newRows,
 } from '../public/_shared/drops/model.js';
 
 const T = Date.parse('2026-12-08T10:05+08:00');
@@ -172,4 +172,41 @@ test('itemLineHtml', () => {
 test('其他 rows show 開箱 as the source', () => {
   const html = feedRowHtml({ at: T, kind: '其他', sub: '', name: '示***', item: 'x', channel: null });
   assert.ok(html.includes('<td class="src-col"><span class="src">開箱</span></td>'));
+});
+
+test('feed rows show the server and escape it', () => {
+  const html = feedRowHtml({ at: T, kind: '製作', sub: '', server: '愛麗沙', name: '示***', item: 'x', channel: 2 });
+  assert.ok(html.includes('<td class="sv">愛麗沙</td>'));
+  assert.ok(html.indexOf('class="kd"') < html.indexOf('class="sv"') && html.indexOf('class="sv"') < html.indexOf('class="nm"'));
+  assert.ok(feedRowHtml({ at: T, kind: '製作', server: '<b>', name: 'a', item: 'x' }).includes('<td class="sv">&lt;b&gt;</td>'));
+});
+
+test('gachaGroups: boxes not yet ended are buttons, ended ones go to the list newest first', () => {
+  const b = (name, start, end) => ({ name, start, end });
+  const list = [
+    b('舊A', '2026-10-29T07:00+08:00', '2026-11-26T07:00+08:00'),
+    b('中B', '2026-11-12T07:00+08:00', '2026-12-10T07:00+08:00'),
+    b('新C', '2026-11-26T07:00+08:00', '2026-12-24T07:00+08:00'),
+    b('未來D', '2026-12-10T07:00+08:00', '2027-01-07T07:00+08:00'),
+  ];
+  const g = gachaGroups(list, Date.parse('2026-12-10T08:00+08:00'));
+  assert.deepEqual(g.active, ['未來D', '新C']);
+  assert.deepEqual(g.past.map((p) => p.name), ['中B', '舊A']);
+  assert.equal(g.past[0].label, '中B（11/12～12/10）');
+  assert.deepEqual(gachaGroups(list, Date.parse('2026-12-10T06:59+08:00')).active, ['未來D', '新C', '中B']);
+});
+
+test('crumbSub keeps the sub only when every row shares one real sub', () => {
+  assert.equal(crumbSub([{ sub: '霜雪白兔箱子' }, { sub: '霜雪白兔箱子' }], '轉蛋'), '霜雪白兔箱子');
+  assert.equal(crumbSub([{ sub: '格倫貝爾納' }], '副本'), '格倫貝爾納');
+  assert.equal(crumbSub([{ sub: 'A' }, { sub: 'B' }], '轉蛋'), null);
+  assert.equal(crumbSub([{ sub: '未分組' }], '轉蛋'), null);
+  assert.equal(crumbSub([{ sub: '' }], '製作'), null);
+  assert.equal(crumbSub([], '副本'), null);
+});
+
+test('newRows returns only rows not already shown, matched by id', () => {
+  assert.deepEqual(newRows([{ id: 5 }, { id: 4 }, { id: 3 }], [{ id: 3 }, { id: 2 }]).map((r) => r.id), [5, 4]);
+  assert.deepEqual(newRows([{ id: 3 }], [{ id: 3 }]), []);
+  assert.deepEqual(newRows([{ at: 1 }], []), []);
 });
