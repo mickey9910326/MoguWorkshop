@@ -96,11 +96,71 @@ export function shareRows(statsRows, official, aliases = {}) {
     const out = { ...r, pct: (total ? (r.n / total) * 100 : 0).toFixed(1) + '%', bar: (r.n / max) * 100 };
     if (official) {
       const o = byName.get(key);
+      out.offPctNum = o ? o.pct : null;
+      out.offShareNum = o && sTotal ? (o.pct / sTotal) * 100 : null;
       out.offPct = o ? o.pct.toFixed(4) + '%' : '—';
-      out.offShare = o && sTotal ? ((o.pct / sTotal) * 100).toFixed(2) + '%' : '—';
+      out.offShare = out.offShareNum == null ? '—' : out.offShareNum.toFixed(2) + '%';
     }
     return out;
   });
+}
+
+// ---- sorting: click a header to sort by it, again to flip; blanks stay last either way ----
+
+const collator = new Intl.Collator('zh-Hant');
+const col = (key, label, type, get, cls = '') => ({ key, label, type, get, cls });
+
+export const SHARE_COLS = [
+  col('item', '物品', 'text', (r) => r.item),
+  col('n', '出貨次數', 'num', (r) => r.n, 'num'),
+  col('pct', '占比', 'num', (r) => r.n, 'num'),
+  col('offShare', '官方占比', 'num', (r) => r.offShareNum, 'num'),
+  col('offPct', '官方機率', 'num', (r) => r.offPctNum, 'num'),
+  col('last_at', '最近一次', 'num', (r) => r.last_at),
+];
+
+const srcText = (r) => (r.kind === '其他' ? '開箱' : r.kind === '製作' ? '' : r.sub);
+export const FEED_COLS = [
+  col('at', '時間', 'num', (r) => r.at),
+  col('kind', '種類', 'text', (r) => r.kind, 'kd'),
+  col('server', '伺服器', 'text', (r) => r.server, 'sv'),
+  col('name', '名字', 'text', (r) => r.name, 'nm'),
+  col('item', '物品', 'text', (r) => r.item),
+  col('src', '來源', 'text', srcText, 'src-col'),
+  col('channel', '頻道', 'num', (r) => r.channel),
+];
+
+export const DEFAULT_FEED_SORT = { key: 'at', dir: 'desc' };
+export const defaultShareSort = (official) => (official ? { key: 'offShare', dir: 'asc' } : { key: 'n', dir: 'desc' });
+
+export function nextSort(cur, key, cols) {
+  if (cur?.key === key) return { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' };
+  return { key, dir: cols.find((c) => c.key === key)?.type === 'num' ? 'desc' : 'asc' };
+}
+
+const blank = (v) => v == null || v === '' || (typeof v === 'number' && Number.isNaN(v));
+
+function sortBy(rows, cols, sort) {
+  const c = cols.find((x) => x.key === sort?.key);
+  if (!c) return [...rows];
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  const cmp = c.type === 'num' ? (a, b) => a - b : (a, b) => collator.compare(String(a), String(b));
+  return rows.map((r, i) => [r, c.get(r), i]).sort(([, a, i], [, b, j]) => {
+    const ba = blank(a);
+    const bb = blank(b);
+    if (ba || bb) return ba - bb || i - j;
+    return sign * cmp(a, b) || i - j;
+  }).map(([r]) => r);
+}
+
+export const sortShare = (rows, sort) => sortBy(rows, SHARE_COLS, sort);
+export const sortFeed = (rows, sort) => sortBy(rows, FEED_COLS, sort);
+
+export function sortTh(table, c, sort) {
+  const on = sort?.key === c.key;
+  const aria = on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+  const arrow = on ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : '';
+  return `<th${c.cls ? ` class="${c.cls}"` : ''} aria-sort="${aria}"><button type="button" class="sort" data-act="sort" data-v="${e(table)}:${c.key}">${e(c.label)}${arrow}</button></th>`;
 }
 
 // Taiwan is a fixed UTC+8, so shifting the instant avoids any dependence on the local TZ.

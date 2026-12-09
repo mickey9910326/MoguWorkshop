@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseHash, buildHash, filterFeed, kindCounts, subCounts, shareRows, fmtTime, endLabel,
   officialNote, sTotalOf, feedRowHtml, itemLineHtml, emptyHtml, SHARE_NOTE, EMPTY_TEXT, STAT_KINDS, RANGES, gachaGroups, crumbSub, newRows,
+  SHARE_COLS, FEED_COLS, DEFAULT_FEED_SORT, defaultShareSort, nextSort, sortShare, sortFeed, sortTh,
 } from '../public/_shared/drops/model.js';
 
 const T = Date.parse('2026-12-08T10:05+08:00');
@@ -209,4 +210,85 @@ test('newRows returns only rows not already shown, matched by id', () => {
   assert.deepEqual(newRows([{ id: 5 }, { id: 4 }, { id: 3 }], [{ id: 3 }, { id: 2 }]).map((r) => r.id), [5, 4]);
   assert.deepEqual(newRows([{ id: 3 }], [{ id: 3 }]), []);
   assert.deepEqual(newRows([{ at: 1 }], []), []);
+});
+
+// ---- sorting ----
+
+const OFF_BOX = { id: '1', name: '箱', items: [
+  { grade: 'S', item: '稀有', pct: 0.1 },
+  { grade: 'S', item: '普通', pct: 0.4 },
+  { grade: 'S', item: '沒出過', pct: 0.1 },
+  { grade: 'S', item: '常見', pct: 0.4 },
+] };
+
+test('shareRows keeps numeric official values for sorting', () => {
+  const r = shareRows([{ item: '稀有', n: 1, last_at: 1 }, { item: '外來物', n: 3, last_at: 2 }], OFF_BOX);
+  const rare = r.find((x) => x.item === '稀有');
+  assert.equal(rare.offShareNum, 10);
+  assert.equal(rare.offPctNum, 0.1);
+  assert.equal(r.find((x) => x.item === '外來物').offShareNum, null);
+  assert.equal('offShareNum' in shareRows([{ item: 'a', n: 1 }])[0], false);
+});
+
+test('defaultShareSort: official share low to high, else count high to low', () => {
+  assert.deepEqual(defaultShareSort(OFF_BOX), { key: 'offShare', dir: 'asc' });
+  assert.deepEqual(defaultShareSort(null), { key: 'n', dir: 'desc' });
+  assert.deepEqual(DEFAULT_FEED_SORT, { key: 'at', dir: 'desc' });
+});
+
+test('sortShare by official share: rows off the official table stay last both ways', () => {
+  const rows = shareRows([
+    { item: '普通', n: 5, last_at: 5 }, { item: '外來物', n: 4, last_at: 4 }, { item: '常見', n: 2, last_at: 3 }, { item: '稀有', n: 1, last_at: 2 },
+  ], OFF_BOX);
+  assert.deepEqual(sortShare(rows, { key: 'offShare', dir: 'asc' }).map((r) => r.item), ['稀有', '沒出過', '普通', '常見', '外來物']);
+  assert.deepEqual(sortShare(rows, { key: 'offShare', dir: 'desc' }).map((r) => r.item), ['普通', '常見', '稀有', '沒出過', '外來物']);
+  assert.deepEqual(sortShare(rows, { key: 'n', dir: 'asc' }).map((r) => r.item), ['沒出過', '稀有', '常見', '外來物', '普通']);
+  assert.deepEqual(sortShare(rows, { key: 'last_at', dir: 'desc' }).map((r) => r.item), ['普通', '外來物', '常見', '稀有', '沒出過']);
+  assert.notEqual(sortShare(rows, { key: 'n', dir: 'desc' }), rows);
+});
+
+test('sortFeed: text columns put blanks last, time desc keeps order', () => {
+  const rows = [
+    { id: 1, at: 3, kind: '轉蛋', sub: '箱', server: '娜歐', name: '', item: 'b', channel: 2 },
+    { id: 2, at: 2, kind: '其他', sub: '', server: '貝婷', name: '乙***', item: 'a', channel: null },
+    { id: 3, at: 1, kind: '製作', sub: '', server: '愛麗沙', name: '甲***', item: 'c', channel: 1 },
+  ];
+  assert.deepEqual(sortFeed(rows, DEFAULT_FEED_SORT).map((r) => r.id), [1, 2, 3]);
+  assert.deepEqual(sortFeed(rows, { key: 'at', dir: 'asc' }).map((r) => r.id), [3, 2, 1]);
+  assert.deepEqual(sortFeed(rows, { key: 'name', dir: 'asc' }).map((r) => r.id).at(-1), 1);
+  assert.deepEqual(sortFeed(rows, { key: 'name', dir: 'desc' }).map((r) => r.id).at(-1), 1);
+  assert.deepEqual(sortFeed(rows, { key: 'item', dir: 'asc' }).map((r) => r.id), [2, 1, 3]);
+  assert.deepEqual(sortFeed(rows, { key: 'channel', dir: 'desc' }).map((r) => r.id), [1, 3, 2]);
+  // 來源: 開箱 for 其他, the sub for 副本/轉蛋, blank for 製作 (last)
+  assert.deepEqual(sortFeed(rows, { key: 'src', dir: 'asc' }).map((r) => r.id).at(-1), 3);
+});
+
+test('nextSort flips the same column, starts numbers high and text low', () => {
+  assert.deepEqual(nextSort({ key: 'n', dir: 'desc' }, 'n', SHARE_COLS), { key: 'n', dir: 'asc' });
+  assert.deepEqual(nextSort({ key: 'n', dir: 'desc' }, 'offShare', SHARE_COLS), { key: 'offShare', dir: 'desc' });
+  assert.deepEqual(nextSort({ key: 'n', dir: 'desc' }, 'item', SHARE_COLS), { key: 'item', dir: 'asc' });
+  assert.deepEqual(nextSort(DEFAULT_FEED_SORT, 'server', FEED_COLS), { key: 'server', dir: 'asc' });
+  assert.deepEqual(nextSort(DEFAULT_FEED_SORT, 'at', FEED_COLS), { key: 'at', dir: 'asc' });
+});
+
+test('column sets', () => {
+  assert.deepEqual(SHARE_COLS.map((c) => c.key), ['item', 'n', 'pct', 'offShare', 'offPct', 'last_at']);
+  assert.deepEqual(FEED_COLS.map((c) => [c.key, c.label]), [
+    ['at', '時間'], ['kind', '種類'], ['server', '伺服器'], ['name', '名字'], ['item', '物品'], ['src', '來源'], ['channel', '頻道'],
+  ]);
+});
+
+test('sortTh marks the active column and escapes', () => {
+  const col = FEED_COLS.find((c) => c.key === 'kind');
+  const on = sortTh('feed', col, { key: 'kind', dir: 'asc' });
+  assert.ok(on.includes('aria-sort="ascending"'));
+  assert.ok(on.includes('data-act="sort"'));
+  assert.ok(on.includes('data-v="feed:kind"'));
+  assert.ok(on.includes('▲'));
+  assert.ok(on.includes('class="kd"'));
+  const off = sortTh('feed', col, { key: 'at', dir: 'desc' });
+  assert.ok(off.includes('aria-sort="none"'));
+  assert.ok(!off.includes('▲') && !off.includes('▼'));
+  assert.ok(sortTh('feed', FEED_COLS[0], DEFAULT_FEED_SORT).includes('▼'));
+  assert.ok(!sortTh('<x>', col, DEFAULT_FEED_SORT).includes('<x>'));
 });
