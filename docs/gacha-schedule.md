@@ -34,7 +34,7 @@
 **建立排程**：在 Claude Code 輸入 `/schedule`，repo 選這個，時間：
 
 ```
-CRON_TZ=Asia/Taipei 7 7,9,11,13 * * 4
+CRON_TZ=Asia/Taipei 7 11,13,15 * * 4
 ```
 
 提示詞貼下面整段。
