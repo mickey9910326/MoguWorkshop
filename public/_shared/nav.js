@@ -6,6 +6,7 @@ export const NAV_ITEMS = [
   { id: 'home', name: '主頁', href: '/' },
   { id: 'mogugi', name: 'mogugi', href: '/mogugi/' },
   { id: 'mabilat', name: 'mabilat', href: '/mabilat/' },
+  { id: 'drops', name: '出貨紀錄', href: '/drops/' },
   { id: 'doll', name: '人偶計算機', href: '/doll/', dev: true },
 ];
 
@@ -32,6 +33,7 @@ const ICON = {
   home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
   mogugi: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   mabilat: '<path d="M2 12h4l3-8 4 16 3-8h6"/>',
+  drops: '<path d="M3 8h18v4H3zM5 12v8h14v-8M12 8v12"/><path d="M12 8c-2-4-6-4-6-1.5S10 8 12 8c2 0 6-1 6-1.5S14 4 12 8z"/>',
   doll: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 12h1M14 12h1M9 16h1M14 16h1"/>',
   discord: '<path d="M7 17c-2 0-4-1-4-1V8c2-2 5-3 5-3l1 2h6l1-2s3 1 5 3v8s-2 1-4 1l-1-2H8z"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/>',
   chev: '<path d="m15 6-6 6 6 6"/>',

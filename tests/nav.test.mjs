@@ -6,7 +6,7 @@ import { fakeStorage, throwingStorage } from './helpers.mjs';
 test('navModel marks only the current item', () => {
   const m = navModel('doll');
   assert.deepEqual(m.filter((i) => i.current).map((i) => i.id), ['doll']);
-  assert.equal(m.length, 4);
+  assert.equal(m.length, 5);
 });
 
 test('navModel with unknown id marks nothing', () => {
@@ -21,11 +21,14 @@ test('navModel normalises flags to booleans', () => {
 
 test('links: mogugi to its release page, mabilat to existing page', () => {
   const by = Object.fromEntries(NAV_ITEMS.map((i) => [i.id, i]));
-  assert.deepEqual(NAV_ITEMS.map((i) => i.id), ['home', 'mogugi', 'mabilat', 'doll']);
+  assert.deepEqual(NAV_ITEMS.map((i) => i.id), ['home', 'mogugi', 'mabilat', 'drops', 'doll']);
   assert.equal(by.home.href, '/');
   assert.equal(by.mogugi.href, '/mogugi/');
   assert.ok(!by.mogugi.external);
   assert.equal(by.mabilat.href, '/mabilat/');
+  assert.equal(by.drops.href, '/drops/');
+  assert.equal(by.drops.name, '出貨紀錄');
+  assert.ok(!by.drops.dev);
   assert.equal(by.doll.href, '/doll/');
   assert.equal(by.doll.dev, true);
   assert.equal(by.doll.name, '人偶計算機');
@@ -47,7 +50,7 @@ test('constants', () => {
 test('every nav link has an accessible name even when labels are hidden', () => {
   const html = itemsHtml(navModel('home')) + discordItem();
   const links = [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0]);
-  assert.equal(links.length, 5);
+  assert.equal(links.length, 6);
   for (const a of links) assert.match(a, /aria-label="[^"]+"/, a);
   assert.match(html, /aria-label="mogugi"/);
   assert.ok(!html.includes('外部連結'));

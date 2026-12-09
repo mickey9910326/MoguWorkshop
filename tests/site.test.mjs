@@ -16,7 +16,7 @@ export const ALLOWED_ORIGIN_PATHS = [];
 const FOOTER = '魔古工坊 ‧ 非官方玩家工具，與遊戲營運商無關';
 
 // Pages reachable only by typing the URL until launch: no nav item, so em-nav may name none.
-export const UNLISTED_PAGES = ['/drops/'];
+export const UNLISTED_PAGES = [];
 
 function htmlFiles(dir = PUBLIC) {
   return readdirSync(dir).flatMap((name) => {
@@ -226,8 +226,7 @@ test('drops page content is in the HTML', () => {
   const desc = '瑪奇台服的副本、轉蛋、製作等全服上廣紀錄，由 mogugi 使用者回報。';
   for (const text of [
     '<title>出貨紀錄‧魔古工坊</title>',
-    '<em-nav current="">',
-    '<meta name="robots" content="noindex">',
+    '<em-nav current="drops">',
     `<meta name="description" content="${desc}">`,
     `<meta property="og:description" content="${desc}">`,
     '<meta property="og:title" content="出貨紀錄‧魔古工坊">',
@@ -250,11 +249,11 @@ test('drops page JS and CSS never say 公告 and the page script uses the model'
   assert.match(page, /from '\.\/model\.js'/);
 });
 
-test('drops stays unlisted: noindex header, not in the nav, not linked from home', () => {
-  const headers = readFileSync(join(PUBLIC, '_headers'), 'utf8');
-  assert.match(headers, /^\/drops\/\*\r?\n[ \t]+X-Robots-Tag: noindex\s*$/m);
-  assert.ok(!NAV_ITEMS.some((i) => i.href.includes('/drops')), 'no nav item');
-  assert.ok(!pages.find((p) => p.path === '/').html.includes('/drops/'), 'home does not link it');
+test('drops is listed: in the nav, linked from home, indexable', () => {
+  assert.ok(NAV_ITEMS.some((i) => i.id === 'drops' && i.href === '/drops/'), 'nav item');
+  assert.ok(pages.find((p) => p.path === '/').html.includes('<a class="card tool" href="/drops/">'), 'home card');
+  assert.ok(!pages.find((p) => p.path === '/drops/').html.includes('noindex'), 'no robots meta');
+  assert.ok(!existsSync(join(PUBLIC, '_headers')) || !readFileSync(join(PUBLIC, '_headers'), 'utf8').includes('noindex'), 'no noindex header');
 });
 
 test('routeProblems rejects a wildcard under /mabilat/', () => {
