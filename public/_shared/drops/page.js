@@ -75,20 +75,23 @@ function seg(act, items, cur, cls = '') {
 const serverBadge = (s) => (s === '全部' ? '' : contribBadge(contrib?.servers?.[s]));
 const serverSeg = () => seg('server', SERVERS.map((s) => [s, s, null, serverBadge(s)]), st.server);
 
-// Always present (hidden when empty) so the periodic refresh can fill it in place.
+// Always present (hidden when empty) so the periodic refresh can fill it in place; data-text is
+// what it says, so a refresh can tell whether anything changed.
 function contribHintHtml() {
   const text = contribHint(contrib, st.server);
-  return `<p class="note contrib" id="contrib-hint"${text ? '' : ' hidden'}>${e(text)}`
+  return `<p class="note contrib" id="contrib-hint" data-text="${e(text)}"${text ? '' : ' hidden'}>${e(text)}`
     + `${text ? ' <button type="button" class="linkish" data-act="howto">如何貢獻？</button>' : ''}</p>`;
 }
 
-// Refreshes the counts on the server buttons and the hint without redrawing the view.
+// Refreshes the counts on the server buttons and the hint without redrawing the view. Writes
+// only what changed: #view is an aria-live region, so a rewrite is announced again.
 function paintContrib() {
   for (const b of document.querySelectorAll('#view button[data-act="server"]')) {
-    b.innerHTML = e(b.dataset.v) + serverBadge(b.dataset.v);
+    const html = e(b.dataset.v) + serverBadge(b.dataset.v);
+    if (b.innerHTML !== html) b.innerHTML = html;
   }
   const hint = $('#contrib-hint');
-  if (hint) hint.outerHTML = contribHintHtml();
+  if (hint && hint.dataset.text !== contribHint(contrib, st.server)) hint.outerHTML = contribHintHtml();
 }
 const rangeSeg = () => seg('range', RANGES, st.range);
 
@@ -243,7 +246,9 @@ async function render() {
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === tab);
   const my = ++token;
   const slow = setTimeout(() => { if (my === token) view().innerHTML = card('<div class="empty">載入中…</div>'); }, 200);
-  const counts = loadContrib(); // in parallel with the view; never rejects
+  // In parallel with the view and never awaited by it: a slow or stuck counts request must not
+  // hold the page on 載入中; the counts are painted in place whenever they arrive.
+  const counts = loadContrib();
   let html;
   try {
     html = route.view === 'stats' ? await renderStats(route)
@@ -252,11 +257,10 @@ async function render() {
   } catch {
     html = failHtml();
   }
-  await counts;
   clearTimeout(slow);
   if (my !== token) return;
   view().innerHTML = html;
-  paintContrib(); // the view may have been built before the counts arrived
+  counts.then(() => { if (my === token) paintContrib(); });
 }
 
 function go(route) {
