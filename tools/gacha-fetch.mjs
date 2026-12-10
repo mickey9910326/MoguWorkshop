@@ -51,7 +51,12 @@ export function parseOfficialPage(html, id, url) {
     if (!cells[2] || !/^[\d.]+%?$/.test(cells[3]) || !Number.isFinite(pct)) {
       throw new Error(`bad row: ${cells.join('|')}`);
     }
-    items.push({ grade: g[1], category: cells[1] === '/' ? '' : cells[1], item: cells[2], pct });
+    const category = cells[1] === '/' ? '' : cells[1];
+    // Official tables list same-named items (e.g. dyes of different colours) on several rows;
+    // the game log only shows the name, so fold them into one row with the summed odds.
+    const same = items.find((i) => i.grade === g[1] && i.category === category && i.item === cells[2]);
+    if (same) same.pct = Math.round((same.pct + pct) * 1e4) / 1e4;
+    else items.push({ grade: g[1], category, item: cells[2], pct });
   }
   if (!items.length) throw new Error('no item rows found');
   return { id: String(id), name, url, start, end, items };
