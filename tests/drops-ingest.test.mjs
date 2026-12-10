@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openTestDb } from './d1.mjs';
-import { ingest, taipeiDay } from '../src/drops/store.js';
+import { ingest, taipeiDay, SEEN_STEP_MS } from '../src/drops/store.js';
 
 const gacha = {
   boxes: [{
@@ -297,4 +297,49 @@ test('texts over 200 characters are dropped', async () => {
   const r = await up(db, 'A', [{ at: T, text: ok }, { at: T, text: 'b' + ok }]);
   assert.deepEqual(r, { accepted: 1, dropped: 1 });
   assert.equal((await one(db, 'SELECT length(text) n FROM drops')).n, 200);
+});
+
+const seen = async (db) => (await db.prepare('SELECT server, user_id, last_at FROM contributors ORDER BY server, user_id').all()).results;
+
+test('first upload records the contributor', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T, text: GACHA }]);
+  assert.deepEqual(await seen(db), [{ server: '娜歐', user_id: 'A', last_at: NOW }]);
+});
+
+test('contributor is written at most once per SEEN_STEP_MS', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T, text: GACHA }]);
+  await up(db, 'A', [{ at: T + 1000, text: DUNGEON }], { nowMs: NOW + SEEN_STEP_MS - 1 });
+  assert.equal((await seen(db))[0].last_at, NOW);
+  await up(db, 'A', [{ at: T + 2000, text: DUNGEON }], { nowMs: NOW + SEEN_STEP_MS });
+  assert.equal((await seen(db))[0].last_at, NOW + SEEN_STEP_MS);
+});
+
+test('each server keeps its own contributor row', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T, text: GACHA }]);
+  await up(db, 'A', [{ at: T, text: GACHA }], { server: '貝婷' });
+  assert.deepEqual((await seen(db)).map((r) => r.server), ['娜歐', '貝婷']);
+});
+
+test('invalid-only upload is not a contribution', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T, text: '普通聊天' }, { at: NOW - 2 * 86_400_000, text: GACHA }]);
+  assert.deepEqual(await seen(db), []);
+});
+
+test('duplicates-only upload still counts', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T, text: GACHA }]);
+  await up(db, 'B', [{ at: T, text: GACHA }]); // confirms: reporters = 2
+  const r = await up(db, 'C', [{ at: T, text: GACHA }]); // 3rd reporter: nothing else to write
+  assert.deepEqual(r, { accepted: 1, dropped: 0 });
+  assert.deepEqual((await seen(db)).map((x) => x.user_id), ['A', 'B', 'C']);
+});
+
+test('contributor last_at is server time', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T - 3 * 3600_000, text: GACHA }], { offsetMs: 3 * 3600_000 });
+  assert.equal((await seen(db))[0].last_at, NOW);
 });

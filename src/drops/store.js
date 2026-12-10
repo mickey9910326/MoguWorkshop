@@ -8,15 +8,21 @@ const DAY = 24 * HOUR;
 const MAX_TEXT = 200;
 export const NEW_PER_HOUR = 150;
 const TAIPEI = 8 * 3600_000;
+// A contributor's last upload is rewritten at most this often; the page counts uploads in the window.
+export const SEEN_STEP_MS = 5 * 60_000;
+export const CONTRIB_WINDOW_MS = 30 * 60_000;
 
 export function taipeiDay(ms) {
   return new Date(ms + TAIPEI).toISOString().slice(0, 10);
 }
 
 // Texts travel as one JSON parameter (json_each) so a batch never hits D1's 100-bind limit.
-// The first (id NULL) row carries how many drops this user created in the last hour.
+// The id NULL rows are bookkeeping: text NULL carries how many drops this user created in the last
+// hour; text SEEN (when present) carries when this user's upload on this server was last recorded.
+const SEEN = '#seen';
 const CANDIDATES = `SELECT NULL AS id, NULL AS text, NULL AS at, COUNT(*) AS reporters, 0 AS mine
   FROM reports WHERE user_id = ? AND at > ?
+  UNION ALL SELECT NULL, '${SEEN}', last_at, NULL, 0 FROM contributors WHERE server = ? AND user_id = ?
   UNION ALL SELECT d.id, d.text, d.at, d.reporters, r.user_id IS NOT NULL AS mine
   FROM drops d LEFT JOIN reports r ON r.drop_id = d.id AND r.user_id = ?
   WHERE d.server = ? AND d.text IN (SELECT value FROM json_each(?)) AND d.at BETWEEN ? AND ?`;
@@ -42,18 +48,31 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
 
   const texts = [...new Set(rows.map((r) => r.text))];
   const { results } = await db.prepare(CANDIDATES)
-    .bind(userId, nowMs - HOUR, userId, server, JSON.stringify(texts), rows[0].at - WINDOW, rows[rows.length - 1].at + WINDOW)
+    .bind(userId, nowMs - HOUR, server, userId, userId, server, JSON.stringify(texts),
+      rows[0].at - WINDOW, rows[rows.length - 1].at + WINDOW)
     .all();
   let budget = NEW_PER_HOUR;
+  let seenAt = null;
   const byText = new Map();
   for (const d of results) {
-    if (d.id == null) { budget -= d.reporters; continue; }
+    if (d.id == null) {
+      if (d.text === SEEN) seenAt = d.at;
+      else budget -= d.reporters;
+      continue;
+    }
     if (!byText.has(d.text)) byText.set(d.text, []);
     byText.get(d.text).push({ ...d, used: false });
   }
 
   const stmts = [];
   const q = (sql, ...a) => stmts.push(db.prepare(sql).bind(...a));
+  // Recorded only when stale, so an upload with nothing new still sends no batch. First in the
+  // batch: the statements below chain on changes()/last_insert_rowid() of their own inserts.
+  if (seenAt == null || nowMs - seenAt >= SEEN_STEP_MS) {
+    q(`INSERT INTO contributors (server, user_id, last_at) VALUES (?, ?, ?)
+      ON CONFLICT (server, user_id) DO UPDATE SET last_at = excluded.last_at
+      WHERE excluded.last_at - contributors.last_at >= ?`, server, userId, nowMs, SEEN_STEP_MS);
+  }
   for (const { text, at, c } of rows) {
     const cands = byText.get(text) || [];
     let best = null;

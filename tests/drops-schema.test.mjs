@@ -7,7 +7,7 @@ test('schema creates all tables', async () => {
   const db = openTestDb();
   const { results } = await db.prepare('SELECT name, type FROM sqlite_master').all();
   const names = new Set(results.map((r) => r.name));
-  for (const t of ['drops', 'reports', 'daily', 'totals', 'banned']) assert.ok(names.has(t), t);
+  for (const t of ['drops', 'reports', 'daily', 'totals', 'banned', 'contributors']) assert.ok(names.has(t), t);
   for (const i of ['drops_dedup', 'drops_server_at', 'drops_at', 'drops_item_at']) assert.ok(names.has(i), i);
 });
 
