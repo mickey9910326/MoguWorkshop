@@ -105,3 +105,11 @@ test('resubSql with since only regroups newer drops and keeps aggregates equal t
   assert.deepEqual(days, ['2026-12-03=2', '2026-12-10=2']);
   assert.equal(await db.prepare("SELECT name FROM sqlite_master WHERE name='resub_keys'").first(), null);
 });
+
+test('parseOfficialPage folds same-named rows (20495 lists dyes on several rows) into one with summed odds', () => {
+  const box = parseOfficialPage(fixture('gacha-20495.html'), '20495', BASE + '20495');
+  const dye = box.items.filter((i) => i.item === '指定染色劑');
+  assert.deepEqual(dye.map((i) => i.pct), [5.3106]);
+  assert.equal(box.items.filter((i) => i.item === '寵物指定顏色染劑')[0].pct, 3.5404);
+  assert.deepEqual(checkBox(box, data.boxes), []);
+});
