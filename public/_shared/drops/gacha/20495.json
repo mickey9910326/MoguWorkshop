@@ -1,0 +1,711 @@
+{
+ "id": "20495",
+ "name": "幕星晚宴箱子",
+ "url": "https://mabinogi-event.beanfun.com/EventAD/EventAD?EventADID=20495",
+ "start": "2026-12-10T07:00+08:00",
+ "end": "2027-01-14T07:00+08:00",
+ "items": [
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別暮星晚宴服裝(男性用)",
+   "pct": 0.0937
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別暮星晚宴禮服(女性用)",
+   "pct": 0.0937
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別夜曲晚宴服裝(男性用)",
+   "pct": 0.0937
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別夜曲晚宴禮服(女性用)",
+   "pct": 0.0937
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "暮星晚宴服裝(男性用)",
+   "pct": 0.1007
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "暮星晚宴禮服(女性用)",
+   "pct": 0.1007
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "夜曲晚宴服裝(男性用)",
+   "pct": 0.1007
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "夜曲晚宴禮服(女性用)",
+   "pct": 0.1007
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "暮星晚宴手套(男性用)",
+   "pct": 0.1041
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "暮星晚宴手套(女性用)",
+   "pct": 0.1041
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "暮星晚宴鞋子(男性用)",
+   "pct": 0.1041
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "暮星晚宴鞋子(女性用)",
+   "pct": 0.1041
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "暮星晚宴魔杖外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "夜曲晚宴魔杖外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "暮星晚宴熊手把外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "暮星晚宴兔子手把外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "暮星晚宴鐮刀外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "夜曲晚宴鐮刀外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "暮星晚宴集魔杖外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "夜曲晚宴集魔杖外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "偉大的暮星晚宴魔導書外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "純粹的暮星晚宴魔導書外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "清雅的暮星晚宴魔導書外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "華麗的暮星晚宴魔導書外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "高貴的暮星晚宴魔導書外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "香檳金暮星晚宴水晶球外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "白銀暮星晚宴水晶球外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "午夜藍暮星晚宴水晶球外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "酒紅暮星晚宴水晶球外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "孔雀綠暮星晚宴水晶球外型卷軸",
+   "pct": 0.1145
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "移動投擲特效變更卡片(清雅的雪花)兌換券",
+   "pct": 0.1111
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "移動投擲特效變更卡片(耀眼的雪花)兌換券",
+   "pct": 0.1111
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "移動投擲特效變更卡片(純粹的雪花)兌換券",
+   "pct": 0.1111
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "移動投擲特效變更卡片(華麗的雪花)兌換券",
+   "pct": 0.1111
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "移動投擲特效變更卡片(高貴的雪花)兌換券",
+   "pct": 0.1111
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "米希爾第2稱號取得券",
+   "pct": 0.0521
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "塔莎第2稱號取得券",
+   "pct": 0.0521
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "卡薇娜第2稱號取得券",
+   "pct": 0.0694
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "羅西尼第2稱號取得券",
+   "pct": 0.059
+  },
+  {
+   "grade": "S",
+   "category": "",
+   "item": "馬特烏斯第2稱號獲得券",
+   "pct": 0.0694
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別萌兔愛麗絲服裝(男性用)",
+   "pct": 0.1041
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別萌兔愛麗絲紳士服裝(男性用)",
+   "pct": 0.125
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別萌兔愛麗絲服裝(女性用)",
+   "pct": 0.0937
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別萌兔愛麗絲少女服裝(女性用)",
+   "pct": 0.1007
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "萌兔愛麗絲服裝(男性用)",
+   "pct": 0.1735
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "萌兔愛麗絲紳士服裝(男性用)",
+   "pct": 0.1735
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "萌兔愛麗絲服裝(女性用)",
+   "pct": 0.118
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "萌兔愛麗絲少女服裝(女性用)",
+   "pct": 0.125
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別雪境妖精服裝(男性用)",
+   "pct": 0.1041
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "特別雪境妖精服裝(女性用)",
+   "pct": 0.0972
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "雪境妖精服裝(男性用)",
+   "pct": 0.1388
+  },
+  {
+   "grade": "S",
+   "category": "標準",
+   "item": "雪境妖精服裝(女性用)",
+   "pct": 0.1319
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "雪境妖精貝雷帽",
+   "pct": 0.118
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "雪境妖精靴子(男性用)",
+   "pct": 0.1319
+  },
+  {
+   "grade": "S",
+   "category": "潮流",
+   "item": "雪境妖精靴子(女性用)",
+   "pct": 0.125
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "萌兔愛麗絲帽",
+   "pct": 0.8677
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "萌兔愛麗絲紳士帽",
+   "pct": 0.6942
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "萌兔愛麗絲紳士手套(男性用)",
+   "pct": 1.2148
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "萌兔愛麗絲少女手套(女性用)",
+   "pct": 0.3471
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "萌兔愛麗絲紳士短靴(男性用)",
+   "pct": 1.2148
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "萌兔愛麗絲少女短靴(女性用)",
+   "pct": 0.2777
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "雪境妖精手套(男性用)",
+   "pct": 1.0413
+  },
+  {
+   "grade": "A",
+   "category": "潮流",
+   "item": "雪境妖精手套(女性用)",
+   "pct": 1.0413
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(祝福的稜鏡光輝)",
+   "pct": 0.6942
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(稜鏡光輝)",
+   "pct": 0.6942
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(優雅蝴蝶)",
+   "pct": 1.0413
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(霜花)",
+   "pct": 1.2148
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(純潔的舒適心靈)",
+   "pct": 1.2148
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "精靈形象變換藥水(清爽的舒適心靈)",
+   "pct": 1.2148
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "虛無主君幽影水晶球外型卷軸",
+   "pct": 0.8677
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "秩序賢者盾牌鋼瓶外型卷軸",
+   "pct": 1.0413
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "秩序賢者經典盾牌鋼瓶外型卷軸",
+   "pct": 1.0413
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "命運華爾滋冷漠貓娃娃外型卷軸",
+   "pct": 1.2148
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "世界旅行者弓外型卷軸",
+   "pct": 1.2148
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "日月之神太陽拳套外型卷軸",
+   "pct": 1.2148
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "甜美可愛熊娃娃",
+   "pct": 0.3471
+  },
+  {
+   "grade": "A",
+   "category": "",
+   "item": "革命的強襲抗暴軍服裝用雙手鈍器用狙擊手",
+   "pct": 0.8677
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "闇黑光芒光環",
+   "pct": 1.3884
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "綠色仙界幻想聖人光環",
+   "pct": 1.3884
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "耀眼的聖之使者天使光環",
+   "pct": 1.5619
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "杳然的優雅芭蕾光環",
+   "pct": 1.5619
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "燦爛的闇黑之月光環",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "灰暗繡球花光環",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "馬戲團的鼓",
+   "pct": 1.5619
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "西洋棋電子吉他",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "曇花魯特琴",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "銀河鋼琴",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場櫻花綻放籠子",
+   "pct": 1.3884
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場貝爾法斯特西式宅邸B",
+   "pct": 1.5619
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場貝爾法斯特西式宅邸A",
+   "pct": 1.5619
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場楓樹",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場櫻花花園",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場花盆隔板",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場冬季籬笆樹",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "浪漫農場秘密花園隱密的噴水池",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "三味線外型卷軸",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "帝國騎士短刃外型卷軸",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "黑手黨雙左輪手槍外型卷軸",
+   "pct": 1.7354
+  },
+  {
+   "grade": "B",
+   "category": "",
+   "item": "不滅的強襲抗暴軍加特林雙槍外型卷軸",
+   "pct": 1.7354
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "移動速度增加 40%藥水(30分鐘)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈鍊金術傷害增加藥水(2小時)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈物理攻擊力增加藥水(2小時)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈魔法攻擊力增加藥水(2小時)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈魔法施展速度增加藥水(2小時)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "輕盈音樂強化藥水(2小時)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "古代魔法粉2 個",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "神聖魔法粉",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "佛格斯應援扇(經驗值550%)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "露娜應援扇(探險經驗值8萬)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "艾德翰應援扇(經驗值550%)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "克莉絲應援扇(經驗值550%)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "潘應援扇(探險經驗值8萬)",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "指定染色劑",
+   "pct": 5.3106
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "寵物指定顏色染劑",
+   "pct": 3.5404
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "正在關注你姿勢卡片",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "踢踏舞姿勢卡片",
+   "pct": 1.7702
+  },
+  {
+   "grade": "C",
+   "category": "",
+   "item": "歡迎光臨姿勢卡片",
+   "pct": 1.7702
+  }
+ ]
+}
