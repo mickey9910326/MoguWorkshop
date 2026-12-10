@@ -287,6 +287,13 @@ test('routeProblems rejects custom domains, extra paths and missing ones', () =>
   assert.ok(routeProblems(base.filter((r) => r !== `${HOST}/_shared/*`), ['/', '/doll/']).length > 0);
 });
 
+test('/drops/ is owned as a prefix so links with a query (?fbclid=…) reach the Worker', () => {
+  const base = [`${HOST}/`, `${HOST}/_shared/*`, `${HOST}/api/drops/*`];
+  assert.deepEqual(routeProblems([...base, `${HOST}/drops*`], ['/', '/drops/']), []);
+  assert.ok(routeProblems([...base, `${HOST}/drops`, `${HOST}/drops/`], ['/', '/drops/']).length > 0, 'exact routes miss ?query');
+  assert.ok(routeProblems([...base, `${HOST}/doll*`], ['/', '/doll/']).length > 0, 'other pages stay exact');
+});
+
 test('wrangler routes are exactly the pages plus /_shared/* and /api/drops/*', () => {
   const routes = readRoutes();
   assert.deepEqual(routeProblems(routes, pages.map((p) => p.path)), []);
