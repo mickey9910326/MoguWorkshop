@@ -29,6 +29,7 @@ export function parseHash(hash) {
     return out;
   }
   if (view === 'item' && a) return { view, item: a };
+  if (view === 'howto') return { view };
   return feed;
 }
 
@@ -36,6 +37,7 @@ export function buildHash(s) {
   const enc = (list) => '#' + list.map(encodeURIComponent).join('/');
   if (s.view === 'stats') return enc(['stats', ...(s.kind ? [s.kind, ...(s.sub ? [s.sub] : [])] : [])]);
   if (s.view === 'item') return enc(['item', s.item]);
+  if (s.view === 'howto') return '#howto';
   return '#feed';
 }
 
@@ -269,18 +271,20 @@ export function crumbSub(rows, kind) {
   return subs.size === 1 && only && only !== UNGROUPED ? only : null;
 }
 
-// Under the server bar: which servers had nobody uploading lately ('' when there is nothing to say).
-export function contribHint(data, server) {
+// The block under the title: how many uploaded lately on each server ('' while unknown).
+export function contribLine(data) {
   if (!data?.servers) return '';
-  const empty = Object.entries(data.servers).filter(([s, n]) => n === 0 && (server === '全部' || s === server));
-  if (!empty.length) return '';
-  return `${empty.map(([s]) => s).join('、')}最近 ${data.windowMin} 分鐘沒有人貢獻，紀錄可能不完整。`;
+  return `<span class="lbl">最近 ${e(data.windowMin)} 分鐘貢獻人數</span>`
+    + Object.entries(data.servers).map(([s, n]) =>
+      `<span class="srv${Number(n) > 0 ? '' : ' zero'}">${e(s)} <b>${e(n)}</b></span>`).join('');
 }
 
-// The count after a server's name on its button.
-export function contribBadge(n) {
-  if (n == null) return '';
-  return n > 0 ? `<span class="who on">●${Number(n)}</span>` : '<span class="who">○0</span>';
+// The stats sub shown when none is picked (副本 and 轉蛋 have no 全部): the busiest dungeon, or
+// the first gacha box on sale. subs is ordered busiest first; null when there is nothing to pick.
+export function defaultStatSub(kind, subs, activeBoxes) {
+  if (kind === '轉蛋') return activeBoxes[0] ?? subs[0] ?? null;
+  if (kind === '副本') return subs[0] ?? null;
+  return null;
 }
 
 // Rows from a fresh first page that are not on screen yet (matched by id), newest first.

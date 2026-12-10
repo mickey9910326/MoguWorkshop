@@ -17,13 +17,17 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
 #view a { text-decoration: none; }
 #view a:hover { text-decoration: underline; }
 
-/* Recent contributors: a count after each server's name, and how to start contributing. */
-.who { font-family: var(--font-num); font-size: 12px; color: var(--muted); margin-left: 6px; white-space: nowrap; }
-.who.on { color: var(--accent); }
-.linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; }
-.linkish:hover { text-decoration: underline; }
-.howto { margin-top: 10px; font-size: 14px; }
-.howto summary { cursor: pointer; color: var(--accent); width: fit-content; }
+/* Under the title: how many uploaded lately, per server. */
+.contrib { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
+.contrib:empty { display: none; }
+.contrib .lbl { color: var(--muted); }
+.contrib .srv { white-space: nowrap; }
+.contrib .srv b { font-family: var(--font-num); font-weight: 600; color: var(--accent); margin-left: 2px; }
+.contrib .srv.zero, .contrib .srv.zero b { color: var(--muted); }
+
+/* The 如何貢獻 tab. */
+.howto { font-size: 14px; }
+.howto h2 { margin-top: 0; }
 .howto ol { margin: 8px 0; padding-left: 1.4em; }
 .howto img { display: block; max-width: 100%; height: auto; margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; }
 .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }

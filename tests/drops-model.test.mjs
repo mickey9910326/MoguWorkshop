@@ -4,22 +4,33 @@ import {
   parseHash, buildHash, filterFeed, kindCounts, subCounts, shareRows, fmtTime, endLabel,
   officialNote, sTotalOf, feedRowHtml, itemLineHtml, emptyHtml, SHARE_NOTE, EMPTY_TEXT, STAT_KINDS, RANGES, gachaGroups, crumbSub, newRows,
   SHARE_COLS, FEED_COLS, DEFAULT_FEED_SORT, defaultShareSort, nextSort, sortShare, sortFeed, sortTh,
-  contribHint, contribBadge,
+  contribLine, defaultStatSub,
 } from '../public/_shared/drops/model.js';
 
-const C = { windowMin: 30, servers: { 娜歐: 2, 貝婷: 0, 愛麗沙: 0 } };
-test('contribHint names the empty servers', () => {
-  assert.equal(contribHint(C, '貝婷'), '貝婷最近 30 分鐘沒有人貢獻，紀錄可能不完整。');
-  assert.equal(contribHint(C, '娜歐'), '');
-  assert.equal(contribHint(C, '全部'), '貝婷、愛麗沙最近 30 分鐘沒有人貢獻，紀錄可能不完整。');
-  assert.equal(contribHint({ windowMin: 30, servers: { 娜歐: 1, 貝婷: 1, 愛麗沙: 1 } }, '全部'), '');
-  assert.equal(contribHint(null, '貝婷'), '');
+test('contribLine lists every server with its count', () => {
+  assert.equal(contribLine({ windowMin: 30, servers: { 娜歐: 2, 貝婷: 0, 愛麗沙: 1 } }),
+    '<span class="lbl">最近 30 分鐘貢獻人數</span>'
+    + '<span class="srv">娜歐 <b>2</b></span><span class="srv zero">貝婷 <b>0</b></span><span class="srv">愛麗沙 <b>1</b></span>');
+  assert.equal(contribLine(null), '');
+  assert.equal(contribLine({ windowMin: 30 }), '');
 });
 
-test('contribBadge', () => {
-  assert.equal(contribBadge(2), '<span class="who on">●2</span>');
-  assert.equal(contribBadge(0), '<span class="who">○0</span>');
-  assert.equal(contribBadge(undefined), '');
+test('contribLine escapes what the server sent', () => {
+  const html = contribLine({ windowMin: '<i>', servers: { '<b>x</b>': '<img>' } });
+  assert.ok(!html.includes('<i>') && !html.includes('<b>x') && !html.includes('<img>'), html);
+});
+
+test('defaultStatSub: 副本 starts at the busiest dungeon, 轉蛋 at the first box on sale', () => {
+  assert.equal(defaultStatSub('副本', ['A', 'B'], []), 'A');
+  assert.equal(defaultStatSub('轉蛋', ['舊箱', '新箱'], ['新箱']), '新箱');
+  assert.equal(defaultStatSub('轉蛋', ['舊箱'], []), '舊箱');
+  assert.equal(defaultStatSub('副本', [], []), null);
+  assert.equal(defaultStatSub('製作', ['A'], []), null);
+});
+
+test('howto is its own route', () => {
+  assert.deepEqual(parseHash('#howto'), { view: 'howto' });
+  assert.equal(buildHash({ view: 'howto' }), '#howto');
 });
 
 const T = Date.parse('2026-12-08T10:05+08:00');

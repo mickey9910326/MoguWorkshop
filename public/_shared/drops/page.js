@@ -3,7 +3,7 @@ import {
   escapeHtml as e, SHARE_NOTE, STAT_KINDS, RANGES, parseHash, buildHash, filterFeed, kindCounts, subCounts,
   shareRows, sTotalOf, officialNote, feedRowHtml, itemLineHtml, emptyHtml, fmtTime, gachaGroups, crumbSub, newRows,
   SHARE_COLS, FEED_COLS, DEFAULT_FEED_SORT, defaultShareSort, nextSort, sortShare, sortFeed, sortTh,
-  contribHint, contribBadge,
+  contribLine, defaultStatSub,
 } from './model.js';
 
 const SERVERS = ['全部', '娜歐', '貝婷', '愛麗沙'];
@@ -66,32 +66,19 @@ function boxDetail(box) {
 
 // ---- markup helpers (all text goes through e()) ----
 
-// items: [value, label, count?, tail?]; tail is trusted HTML from model.js.
 function seg(act, items, cur, cls = '') {
-  return `<div class="seg${cls}" role="group">${items.map(([v, label, n, tail = '']) =>
+  return `<div class="seg${cls}" role="group">${items.map(([v, label, n]) =>
     `<button type="button" class="${v === cur ? 'on' : ''}" data-act="${act}" data-v="${e(v)}" aria-pressed="${v === cur}">`
-    + `${e(label)}${n == null ? '' : ` <span class="ch">${n}</span>`}${tail}</button>`).join('')}</div>`;
+    + `${e(label)}${n == null ? '' : ` <span class="ch">${n}</span>`}</button>`).join('')}</div>`;
 }
-const serverBadge = (s) => (s === '全部' ? '' : contribBadge(contrib?.servers?.[s]));
-const serverSeg = () => seg('server', SERVERS.map((s) => [s, s, null, serverBadge(s)]), st.server);
+const serverSeg = () => seg('server', SERVERS.map((s) => [s, s]), st.server);
 
-// Always present (hidden when empty) so the periodic refresh can fill it in place; data-text is
-// what it says, so a refresh can tell whether anything changed.
-function contribHintHtml() {
-  const text = contribHint(contrib, st.server);
-  return `<p class="note contrib" id="contrib-hint" data-text="${e(text)}"${text ? '' : ' hidden'}>${e(text)}`
-    + `${text ? ' <button type="button" class="linkish" data-act="howto">如何貢獻？</button>' : ''}</p>`;
-}
-
-// Refreshes the counts on the server buttons and the hint without redrawing the view. Writes
-// only what changed: #view is an aria-live region, so a rewrite is announced again.
+// The counts block under the title. Written only when it changes, so the 65 s refresh does not
+// touch the DOM when no count moved.
 function paintContrib() {
-  for (const b of document.querySelectorAll('#view button[data-act="server"]')) {
-    const html = e(b.dataset.v) + serverBadge(b.dataset.v);
-    if (b.innerHTML !== html) b.innerHTML = html;
-  }
-  const hint = $('#contrib-hint');
-  if (hint && hint.dataset.text !== contribHint(contrib, st.server)) hint.outerHTML = contribHintHtml();
+  const box = $('#contrib');
+  const html = contribLine(contrib);
+  if (box && box.innerHTML !== html) box.innerHTML = html;
 }
 const rangeSeg = () => seg('range', RANGES, st.range);
 
@@ -140,7 +127,6 @@ function feedBodyHtml() {
 
 function feedHtml() {
   return `<div class="bar">${serverSeg()}<input id="q" type="search" placeholder="搜尋物品、名字、副本、轉蛋…" value="${e(st.q)}" aria-label="搜尋"></div>
-    ${contribHintHtml()}
     <div id="feed-body">${feedBodyHtml()}</div>`;
 }
 
@@ -162,7 +148,7 @@ function gachaBar(boxList, subs, sub) {
   const { active, past } = gachaGroups(boxList, Date.now());
   const known = new Set([...active, ...past.map((p) => p.name)]);
   const extra = subs.filter((s) => !known.has(s) && s !== UNGROUPED);
-  const buttons = [['全部', '全部'], ...active.map((s) => [s, s]), ...extra.map((s) => [s, s])];
+  const buttons = [...active.map((s) => [s, s]), ...extra.map((s) => [s, s])];
   const others = [...past.map((p) => [p.name, p.label]), ...(subs.includes(UNGROUPED) ? [[UNGROUPED, UNGROUPED]] : [])];
   const inList = others.some(([v]) => v === sub);
   const pick = others.length
@@ -176,23 +162,24 @@ function gachaBar(boxList, subs, sub) {
 
 async function renderStats(route) {
   const kind = STAT_KINDS.some(([k]) => k === route.kind) ? route.kind : '副本';
-  const sub = kind !== '製作' && route.sub ? route.sub : '全部';
   const base = { server: st.server, kind };
-  const [statRows, kindFeed, recent, boxList] = await Promise.all([
-    api('stats', { ...base, sub, range: st.range }),
-    kind === '製作' ? Promise.resolve([]) : api('feed', base),
-    api('feed', { ...base, sub, limit: 30 }),
-    boxes(),
-  ]);
+  const statsFor = (s) => Promise.all([api('stats', { ...base, sub: s, range: st.range }), api('feed', { ...base, sub: s, limit: 30 })]);
+  // 副本 and 轉蛋 have no 全部: with no sub in the hash, pick one once the list of subs is known.
+  const picked = kind !== '製作' && route.sub ? route.sub : null;
+  const early = picked || kind === '製作' ? statsFor(picked ?? '全部') : null;
+  const [kindFeed, boxList] = await Promise.all([kind === '製作' ? Promise.resolve([]) : api('feed', base), boxes()]);
+  const sub = picked ?? (kind === '製作' ? '全部'
+    : defaultStatSub(kind, statSubs(kindFeed, kind, '全部', boxList), gachaGroups(boxList, Date.now()).active) ?? '全部');
+  const [statRows, recent] = await (early ?? statsFor(sub));
   const box = kind === '轉蛋' && sub !== '全部' ? boxList.find((b) => b.name === sub) : null;
   const [official, aliasMap] = box ? await Promise.all([boxDetail(box), aliases()]) : [null, {}];
 
   const subs = kind === '製作' ? [] : statSubs(kindFeed, kind, sub, boxList);
   const subBar = kind === '轉蛋' ? gachaBar(boxList, subs, sub)
-    : subs.length ? `<div class="bar subseg">${seg('ssub', [['全部', '全部'], ...subs.map((s) => [s, s])], sub, ' sub')}</div>` : '';
+    : subs.length ? `<div class="bar subseg">${seg('ssub', subs.map((s) => [s, s]), sub, ' sub')}</div>` : '';
   const note = kind === '轉蛋'
     ? '<p class="note">上廣沒寫是哪個轉蛋，分組取自官方機率頁，表上沒有的放「未分組」。</p>' : '';
-  const head = `<div class="bar">${serverSeg()}${seg('skind', STAT_KINDS, kind)}</div>${contribHintHtml()}${subBar}<div class="bar">${rangeSeg()}</div>${note}`;
+  const head = `<div class="bar">${serverSeg()}${seg('skind', STAT_KINDS, kind)}</div>${subBar}<div class="bar">${rangeSeg()}</div>${note}`;
 
   if (!statRows.length && !recent.length && !official) return head + card(emptyHtml(st.server));
 
@@ -233,7 +220,7 @@ async function renderItem(route) {
   const back = STAT_KINDS.some(([k]) => k === kind) ? buildHash({ view: 'stats', kind, ...(backSub ? { sub: backSub } : {}) }) : '#stats';
   const tag = kind ? ` <span class="k ${e(kind)}">${e(kind)}</span>` : '';
   return `<div class="crumb"><a href="${e(back)}">統計</a> › ${e(name)}</div>
-    <div class="bar">${serverSeg()}${rangeSeg()}</div>${contribHintHtml()}
+    <div class="bar">${serverSeg()}${rangeSeg()}</div>
     <h2 class="itemtitle">${e(name)}${tag}</h2>${itemLineHtml({ rows, kind, map })}
     ${rows.length ? card(`<h2>誰出的</h2>${feedTable(rows, { noKind: true, table: 'who' })}`) : card(emptyHtml(st.server))}`;
 }
@@ -244,7 +231,13 @@ async function render() {
   const route = parseHash(location.hash);
   const tab = route.view === 'item' ? 'stats' : route.view;
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === tab);
+  // 如何貢獻 is static markup in the page (id differs from the hash so the browser does not jump
+  // to it); the other tabs draw into #view.
+  const howto = route.view === 'howto';
+  $('#howto-page').hidden = !howto;
+  view().hidden = howto;
   const my = ++token;
+  if (howto) { loadContrib().then(() => { if (my === token) paintContrib(); }); return; }
   const slow = setTimeout(() => { if (my === token) view().innerHTML = card('<div class="empty">載入中…</div>'); }, 200);
   // In parallel with the view and never awaited by it: a slow or stuck counts request must not
   // hold the page on 載入中; the counts are painted in place whenever they arrive.
@@ -282,12 +275,6 @@ const ACTIONS = {
     const body = table === 'feed' && $('#feed-body');
     if (body) body.innerHTML = feedBodyHtml(); // keeps the search box and its IME state
     else render();
-  },
-  howto() {
-    const d = document.getElementById('howto');
-    if (!d) return;
-    d.open = true;
-    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   skind(v) { go({ view: 'stats', kind: v }); },
   ssub(v) {
