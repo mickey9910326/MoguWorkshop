@@ -3,6 +3,7 @@ import {
   escapeHtml as e, SHARE_NOTE, STAT_KINDS, RANGES, parseHash, buildHash, filterFeed, kindCounts, subCounts,
   shareRows, sTotalOf, officialNote, feedRowHtml, itemLineHtml, emptyHtml, fmtTime, gachaGroups, crumbSub, newRows,
   SHARE_COLS, FEED_COLS, DEFAULT_FEED_SORT, defaultShareSort, nextSort, sortShare, sortFeed, sortTh,
+  contribHint, contribBadge,
 } from './model.js';
 
 const SERVERS = ['全部', '娜歐', '貝婷', '愛麗沙'];
@@ -43,6 +44,12 @@ function api(path, params) {
   return getJSON(`/api/drops/${path}${s ? '?' + s : ''}`);
 }
 
+// Recent contributors per server; null when unknown (the page then just shows no counts).
+let contrib = null;
+async function loadContrib() {
+  try { contrib = await api('contributors', {}); } catch { contrib = null; }
+}
+
 let boxesP = null;
 function boxes() {
   boxesP ??= getJSON('/_shared/drops/gacha/index.json').then((j) => (Array.isArray(j.boxes) ? j.boxes : [])).catch(() => []);
@@ -59,12 +66,30 @@ function boxDetail(box) {
 
 // ---- markup helpers (all text goes through e()) ----
 
+// items: [value, label, count?, tail?]; tail is trusted HTML from model.js.
 function seg(act, items, cur, cls = '') {
-  return `<div class="seg${cls}" role="group">${items.map(([v, label, n]) =>
+  return `<div class="seg${cls}" role="group">${items.map(([v, label, n, tail = '']) =>
     `<button type="button" class="${v === cur ? 'on' : ''}" data-act="${act}" data-v="${e(v)}" aria-pressed="${v === cur}">`
-    + `${e(label)}${n == null ? '' : ` <span class="ch">${n}</span>`}</button>`).join('')}</div>`;
+    + `${e(label)}${n == null ? '' : ` <span class="ch">${n}</span>`}${tail}</button>`).join('')}</div>`;
 }
-const serverSeg = () => seg('server', SERVERS.map((s) => [s, s]), st.server);
+const serverBadge = (s) => (s === '全部' ? '' : contribBadge(contrib?.servers?.[s]));
+const serverSeg = () => seg('server', SERVERS.map((s) => [s, s, null, serverBadge(s)]), st.server);
+
+// Always present (hidden when empty) so the periodic refresh can fill it in place.
+function contribHintHtml() {
+  const text = contribHint(contrib, st.server);
+  return `<p class="note contrib" id="contrib-hint"${text ? '' : ' hidden'}>${e(text)}`
+    + `${text ? ' <button type="button" class="linkish" data-act="howto">如何貢獻？</button>' : ''}</p>`;
+}
+
+// Refreshes the counts on the server buttons and the hint without redrawing the view.
+function paintContrib() {
+  for (const b of document.querySelectorAll('#view button[data-act="server"]')) {
+    b.innerHTML = e(b.dataset.v) + serverBadge(b.dataset.v);
+  }
+  const hint = $('#contrib-hint');
+  if (hint) hint.outerHTML = contribHintHtml();
+}
 const rangeSeg = () => seg('range', RANGES, st.range);
 
 function feedTable(rows, { noKind = false, table = 'feed' } = {}) {
@@ -112,6 +137,7 @@ function feedBodyHtml() {
 
 function feedHtml() {
   return `<div class="bar">${serverSeg()}<input id="q" type="search" placeholder="搜尋物品、名字、副本、轉蛋…" value="${e(st.q)}" aria-label="搜尋"></div>
+    ${contribHintHtml()}
     <div id="feed-body">${feedBodyHtml()}</div>`;
 }
 
@@ -163,7 +189,7 @@ async function renderStats(route) {
     : subs.length ? `<div class="bar subseg">${seg('ssub', [['全部', '全部'], ...subs.map((s) => [s, s])], sub, ' sub')}</div>` : '';
   const note = kind === '轉蛋'
     ? '<p class="note">上廣沒寫是哪個轉蛋，分組取自官方機率頁，表上沒有的放「未分組」。</p>' : '';
-  const head = `<div class="bar">${serverSeg()}${seg('skind', STAT_KINDS, kind)}</div>${subBar}<div class="bar">${rangeSeg()}</div>${note}`;
+  const head = `<div class="bar">${serverSeg()}${seg('skind', STAT_KINDS, kind)}</div>${contribHintHtml()}${subBar}<div class="bar">${rangeSeg()}</div>${note}`;
 
   if (!statRows.length && !recent.length && !official) return head + card(emptyHtml(st.server));
 
@@ -204,7 +230,7 @@ async function renderItem(route) {
   const back = STAT_KINDS.some(([k]) => k === kind) ? buildHash({ view: 'stats', kind, ...(backSub ? { sub: backSub } : {}) }) : '#stats';
   const tag = kind ? ` <span class="k ${e(kind)}">${e(kind)}</span>` : '';
   return `<div class="crumb"><a href="${e(back)}">統計</a> › ${e(name)}</div>
-    <div class="bar">${serverSeg()}${rangeSeg()}</div>
+    <div class="bar">${serverSeg()}${rangeSeg()}</div>${contribHintHtml()}
     <h2 class="itemtitle">${e(name)}${tag}</h2>${itemLineHtml({ rows, kind, map })}
     ${rows.length ? card(`<h2>誰出的</h2>${feedTable(rows, { noKind: true, table: 'who' })}`) : card(emptyHtml(st.server))}`;
 }
@@ -217,6 +243,7 @@ async function render() {
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === tab);
   const my = ++token;
   const slow = setTimeout(() => { if (my === token) view().innerHTML = card('<div class="empty">載入中…</div>'); }, 200);
+  const counts = loadContrib(); // in parallel with the view; never rejects
   let html;
   try {
     html = route.view === 'stats' ? await renderStats(route)
@@ -225,9 +252,11 @@ async function render() {
   } catch {
     html = failHtml();
   }
+  await counts;
   clearTimeout(slow);
   if (my !== token) return;
   view().innerHTML = html;
+  paintContrib(); // the view may have been built before the counts arrived
 }
 
 function go(route) {
@@ -249,6 +278,12 @@ const ACTIONS = {
     const body = table === 'feed' && $('#feed-body');
     if (body) body.innerHTML = feedBodyHtml(); // keeps the search box and its IME state
     else render();
+  },
+  howto() {
+    const d = document.getElementById('howto');
+    if (!d) return;
+    d.open = true;
+    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   skind(v) { go({ view: 'stats', kind: v }); },
   ssub(v) {
@@ -300,6 +335,15 @@ async function refreshFeed() {
 }
 setInterval(refreshFeed, REFRESH_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFeed(); });
+
+// The contributor counts refresh on every view, in place, on the same cadence.
+async function refreshContrib() {
+  if (document.hidden) return;
+  await loadContrib();
+  paintContrib();
+}
+setInterval(refreshContrib, REFRESH_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshContrib(); });
 
 // Search only redraws #feed-body; mid-composition (Zhuyin, Cangjie) input waits for compositionend.
 function search(ev) {

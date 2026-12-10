@@ -4,7 +4,23 @@ import {
   parseHash, buildHash, filterFeed, kindCounts, subCounts, shareRows, fmtTime, endLabel,
   officialNote, sTotalOf, feedRowHtml, itemLineHtml, emptyHtml, SHARE_NOTE, EMPTY_TEXT, STAT_KINDS, RANGES, gachaGroups, crumbSub, newRows,
   SHARE_COLS, FEED_COLS, DEFAULT_FEED_SORT, defaultShareSort, nextSort, sortShare, sortFeed, sortTh,
+  contribHint, contribBadge,
 } from '../public/_shared/drops/model.js';
+
+const C = { windowMin: 30, servers: { 娜歐: 2, 貝婷: 0, 愛麗沙: 0 } };
+test('contribHint names the empty servers', () => {
+  assert.equal(contribHint(C, '貝婷'), '貝婷最近 30 分鐘沒有人貢獻，紀錄可能不完整。');
+  assert.equal(contribHint(C, '娜歐'), '');
+  assert.equal(contribHint(C, '全部'), '貝婷、愛麗沙最近 30 分鐘沒有人貢獻，紀錄可能不完整。');
+  assert.equal(contribHint({ windowMin: 30, servers: { 娜歐: 1, 貝婷: 1, 愛麗沙: 1 } }, '全部'), '');
+  assert.equal(contribHint(null, '貝婷'), '');
+});
+
+test('contribBadge', () => {
+  assert.equal(contribBadge(2), '<span class="who on">●2</span>');
+  assert.equal(contribBadge(0), '<span class="who">○0</span>');
+  assert.equal(contribBadge(undefined), '');
+});
 
 const T = Date.parse('2026-12-08T10:05+08:00');
 

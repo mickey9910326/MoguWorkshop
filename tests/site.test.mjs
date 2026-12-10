@@ -235,6 +235,8 @@ test('drops page content is in the HTML', () => {
     '<link rel="stylesheet" href="/_shared/drops/drops.css">',
     '<script type="module" src="/_shared/drops/page.js"></script>',
     '<a data-v="feed" href="#feed">最新</a>', '<a data-v="stats" href="#stats">統計</a>',
+    '<details id="howto"', '如何貢獻資料',
+    '/_shared/drops/contribute-tab.jpg', '/_shared/drops/contribute-switch.png',
   ]) assert.ok(html.includes(text), `drops: ${text}`);
   assert.ok(!html.includes('公告'), 'drops: says 上廣, never 公告');
   assert.ok(html.includes('<noscript>'), 'says it needs JS');

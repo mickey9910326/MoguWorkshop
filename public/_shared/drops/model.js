@@ -269,6 +269,20 @@ export function crumbSub(rows, kind) {
   return subs.size === 1 && only && only !== UNGROUPED ? only : null;
 }
 
+// Under the server bar: which servers had nobody uploading lately ('' when there is nothing to say).
+export function contribHint(data, server) {
+  if (!data?.servers) return '';
+  const empty = Object.entries(data.servers).filter(([s, n]) => n === 0 && (server === '全部' || s === server));
+  if (!empty.length) return '';
+  return `${empty.map(([s]) => s).join('、')}最近 ${data.windowMin} 分鐘沒有人貢獻，紀錄可能不完整。`;
+}
+
+// The count after a server's name on its button.
+export function contribBadge(n) {
+  if (n == null) return '';
+  return n > 0 ? `<span class="who on">●${Number(n)}</span>` : '<span class="who">○0</span>';
+}
+
 // Rows from a fresh first page that are not on screen yet (matched by id), newest first.
 export function newRows(fresh, current) {
   const seen = new Set(current.map((r) => r.id));
