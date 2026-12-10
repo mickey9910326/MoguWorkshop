@@ -22,7 +22,17 @@ test('batch rolls back on failure', async () => {
   assert.equal(r[1].results[0].n, 1);
 });
 
-// Every read shape the API allows must SEARCH an index; only the unfiltered feed walks drops_at.
+// drops keeps only four indexes (0003): every write pays for each one, so kind/sub feeds reuse
+// the time-ordered ones. A feed without a server walks drops_at, every other shape must SEARCH,
+// and no feed may need a temp sort (that is what made dropping the kind/sub indexes safe).
+test('drops keeps exactly the four indexes the write path can afford', async () => {
+  const db = openTestDb();
+  const { results } = await db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'drops' AND sql IS NOT NULL ORDER BY name",
+  ).all();
+  assert.deepEqual(results.map((r) => r.name), ['drops_at', 'drops_dedup', 'drops_item_at', 'drops_server_at']);
+});
+
 test('read queries use an index for every API shape', async () => {
   const db = openTestDb();
   const cap = {};
@@ -39,11 +49,12 @@ test('read queries use an index for every API shape', async () => {
   for (const [fn, args] of shapes) {
     await fn(fake, args);
     const { results } = await db.prepare('EXPLAIN QUERY PLAN ' + cap.sql).bind(...cap.a).all();
-    const plan = results.map((r) => r.detail).filter((d) => !d.startsWith('USE TEMP B-TREE'));
-    const unfiltered = fn === feed && !args.server && !args.kind;
-    for (const d of plan) {
-      assert.ok(d.startsWith('SEARCH') || (unfiltered && d === 'SCAN drops USING INDEX drops_at'),
-        `${fn.name} ${JSON.stringify(args)}: ${d}`);
+    const details = results.map((r) => r.detail);
+    const label = `${fn.name} ${JSON.stringify(args)}`;
+    if (fn === feed) assert.ok(!details.some((d) => d.startsWith('USE TEMP B-TREE')), `${label}: sorts`);
+    const walksAt = fn === feed && !args.server;
+    for (const d of details.filter((x) => !x.startsWith('USE TEMP B-TREE'))) {
+      assert.ok(d.startsWith('SEARCH') || (walksAt && d === 'SCAN drops USING INDEX drops_at'), `${label}: ${d}`);
     }
   }
 });
