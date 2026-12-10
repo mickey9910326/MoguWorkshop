@@ -179,3 +179,27 @@ test('cache key ignores unknown params and param order', async () => {
     base + 'stats?kind=副本&range=7d',
   ]);
 });
+
+test('contributors endpoint counts a fresh uploader and is cached', async () => {
+  const { call } = setup();
+  assert.equal((await call(report(good()))).status, 200);
+  const res = await call(new Request('https://x.test/api/drops/contributors'));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=60');
+  assert.deepEqual(await res.json(), { windowMin: 30, servers: { 娜歐: 1, 貝婷: 0, 愛麗沙: 0 } });
+  const again = await (await call(new Request('https://x.test/api/drops/contributors'))).text();
+  assert.ok(!again.includes('42'), 'no user id in the response');
+});
+
+test('contributors ignores params in the cache key', async () => {
+  const { call, cache } = setup();
+  for (const q of ['', '?_=123', '?server=娜歐']) {
+    assert.equal((await call(new Request('https://x.test/api/drops/contributors' + encodeURI(q)))).status, 200, q);
+  }
+  assert.deepEqual([...cache.m.keys()], ['https://x.test/api/drops/contributors']);
+});
+
+test('contributors rejects POST', async () => {
+  const { call } = setup();
+  assert.equal((await call(new Request('https://x.test/api/drops/contributors', { method: 'POST' }))).status, 405);
+});

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openTestDb } from './d1.mjs';
-import { taipeiDay, feed, stats, item, maskName } from '../src/drops/store.js';
+import { taipeiDay, feed, stats, item, maskName, contributors, CONTRIB_WINDOW_MS } from '../src/drops/store.js';
 
 const NOW = Date.parse('2026-12-08T12:00:00+08:00');
 const H = 3600_000;
@@ -127,4 +127,18 @@ test('feed and item rows carry masked names; D1 keeps the raw text', async () =>
   assert.deepEqual((await feed(db, {})).map((r) => r.name), ['奶***']);
   assert.deepEqual((await item(db, { item: '盾', nowMs: NOW })).map((r) => r.name), ['奶***']);
   assert.equal((await db.prepare('SELECT name FROM drops').first()).name, '奶茶');
+});
+
+test('contributors counts uploads inside the window, per server', async () => {
+  const db = openTestDb();
+  const add = (s, u, at) => db.prepare('INSERT INTO contributors VALUES (?, ?, ?)').bind(s, u, at).run();
+  await add('娜歐', 'a', NOW - 1000);
+  await add('娜歐', 'b', NOW - CONTRIB_WINDOW_MS + 1);
+  await add('娜歐', 'c', NOW - CONTRIB_WINDOW_MS); // just outside
+  await add('貝婷', 'd', NOW - 60_000);
+  assert.deepEqual(await contributors(db, { nowMs: NOW }), { windowMin: 30, servers: { 娜歐: 2, 貝婷: 1, 愛麗沙: 0 } });
+});
+
+test('contributors fills every server', async () => {
+  assert.deepEqual(await contributors(openTestDb(), { nowMs: NOW }), { windowMin: 30, servers: { 娜歐: 0, 貝婷: 0, 愛麗沙: 0 } });
 });

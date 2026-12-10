@@ -1,7 +1,7 @@
 // HTTP API for /api/drops/*: authenticated uploads plus cached read endpoints.
 import { verifyCode } from './code.js';
 import { SERVERS } from './parse.js';
-import { ingest, feed, stats, item } from './store.js';
+import { ingest, feed, stats, item, contributors } from './store.js';
 import gacha from './gacha-data.js';
 
 const KINDS = ['副本', '轉蛋', '製作', '其他'];
@@ -64,6 +64,7 @@ async function report(request, env, now) {
 
 // Returns {args} or {error} after validating the shared query params.
 function parseQuery(path, q) {
+  if (path === 'contributors') return { args: {} };
   const server = q.get('server') || null;
   if (server && !SERVERS.includes(server)) return { error: 'server' };
   const range = q.get('range') ?? 'all';
@@ -99,11 +100,12 @@ function parseQuery(path, q) {
   return { args: { server, kind, sub, before, beforeId, limit } };
 }
 
-const READERS = { feed, stats, item };
+const READERS = { feed, stats, item, contributors };
 const KEY_ORDER = {
   feed: ['server', 'kind', 'sub', 'before', 'beforeId', 'limit'],
   stats: ['server', 'kind', 'sub', 'range'],
   item: ['server', 'item', 'range'],
+  contributors: [],
 };
 
 // Cache key from validated params in a fixed order, so unknown or reordered params share one entry.

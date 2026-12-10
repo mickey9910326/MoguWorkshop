@@ -1,5 +1,5 @@
 // D1 writes for 上廣 uploads: cross-uploader dedup plus daily/totals aggregates (Worker-safe).
-import { classify } from './parse.js';
+import { classify, SERVERS } from './parse.js';
 import { boxOf } from './gacha.js';
 
 const WINDOW = 2000;
@@ -177,4 +177,14 @@ export async function item(db, { server = null, item: name, range = 'all', nowMs
     `SELECT ${COLS} FROM drops WHERE ${conds.join(' AND ')} ORDER BY at DESC LIMIT ?`,
   ).bind(...args, limit).all();
   return masked(results);
+}
+
+// How many uploaders sent something in the last CONTRIB_WINDOW_MS, per server (counts only, no ids).
+export async function contributors(db, { nowMs }) {
+  const { results } = await db.prepare(
+    'SELECT server, COUNT(*) AS n FROM contributors WHERE last_at > ? GROUP BY server',
+  ).bind(nowMs - CONTRIB_WINDOW_MS).all();
+  const servers = Object.fromEntries(SERVERS.map((s) => [s, 0]));
+  for (const r of results) if (r.server in servers) servers[r.server] = r.n;
+  return { windowMin: CONTRIB_WINDOW_MS / 60_000, servers };
 }
