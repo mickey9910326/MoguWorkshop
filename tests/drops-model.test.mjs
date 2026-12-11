@@ -4,7 +4,7 @@ import {
   parseHash, buildHash, filterFeed, kindCounts, subCounts, shareRows, fmtTime, endLabel,
   gachaInfo, sTotalOf, feedRowHtml, itemLineHtml, emptyHtml, EMPTY_TEXT, STAT_KINDS, RANGES, gachaGroups, crumbSub, newRows,
   SHARE_COLS, FEED_COLS, DEFAULT_FEED_SORT, defaultShareSort, nextSort, sortShare, sortFeed, sortTh,
-  contribLine, defaultStatSub,
+  contribLine, defaultStatSub, feedSubs,
 } from '../public/_shared/drops/model.js';
 import * as model from '../public/_shared/drops/model.js';
 
@@ -26,7 +26,8 @@ test('defaultStatSub: 副本 starts at the busiest dungeon, 轉蛋 at the first 
   assert.equal(defaultStatSub('轉蛋', ['舊箱', '新箱'], ['新箱']), '新箱');
   assert.equal(defaultStatSub('轉蛋', ['舊箱'], []), '舊箱');
   assert.equal(defaultStatSub('副本', [], []), null);
-  assert.equal(defaultStatSub('製作', ['A'], []), null);
+  assert.equal(defaultStatSub('製作', ['靈魂解放者系列', '布里安安系列'], []), '靈魂解放者系列');
+  assert.equal(defaultStatSub('其他', ['A'], []), null);
 });
 
 test('howto is its own route', () => {
@@ -214,12 +215,32 @@ test('itemLineHtml', () => {
   assert.ok(b.includes('來自') && b.includes('王') && !b.includes('截止'));
   const m = itemLineHtml({ rows: [{ at: T, sub: '' }], kind: '製作', map: null });
   assert.ok(!m.includes('來自') && m.includes('最近一次'));
+  const c = itemLineHtml({ rows: [{ at: T, sub: '布里安安系列' }], kind: '製作', map: null });
+  assert.ok(c.includes('來自') && c.includes(`href="${buildHash({ view: 'stats', kind: '製作', sub: '布里安安系列' })}"`), c);
   assert.equal(itemLineHtml({ rows: [], kind: '副本', map: null }), '');
 });
 
 test('其他 rows show 開箱 as the source', () => {
   const html = feedRowHtml({ at: T, kind: '其他', sub: '', name: '示***', item: 'x', channel: null });
   assert.ok(html.includes('<td class="src-col"><span class="src">開箱</span></td>'));
+});
+
+test('製作 rows link their series as the source (old ungrouped rows show none)', () => {
+  const html = feedRowHtml({ at: T, kind: '製作', sub: '破滅長袍', server: '娜歐', name: 'a', item: '深淵長袍(男性用)', channel: 1 });
+  assert.ok(html.includes(`<td class="src-col"><a href="${buildHash({ view: 'stats', kind: '製作', sub: '破滅長袍' })}">破滅長袍</a></td>`), html);
+  assert.ok(feedRowHtml({ at: T, kind: '製作', sub: '', name: 'a', item: 'x' }).includes('<td class="src-col"></td>'));
+  const src = FEED_COLS.find((c) => c.key === 'src');
+  assert.equal(src.get({ kind: '製作', sub: '破滅長袍' }), '破滅長袍');
+});
+
+test('feedSubs: 製作 lists every series in order, zeros included; others by count', () => {
+  const rows = [
+    { kind: '製作', sub: '破滅長袍' }, { kind: '製作', sub: '破滅長袍' }, { kind: '製作', sub: '布里安安系列' },
+    { kind: '副本', sub: 'B' }, { kind: '副本', sub: 'A' }, { kind: '副本', sub: 'A' },
+  ];
+  assert.deepEqual(feedSubs(rows, '製作'), [['靈魂解放者系列', 0], ['布里安安系列', 1], ['破滅長袍', 2], ['其他', 0]]);
+  assert.deepEqual(feedSubs(rows, '副本'), [['A', 2], ['B', 1]]);
+  assert.deepEqual(feedSubs(rows, '其他'), []);
 });
 
 test('feed rows show the server and escape it', () => {
@@ -250,6 +271,7 @@ test('crumbSub keeps the sub only when every row shares one real sub', () => {
   assert.equal(crumbSub([{ sub: 'A' }, { sub: 'B' }], '轉蛋'), null);
   assert.equal(crumbSub([{ sub: '未分組' }], '轉蛋'), null);
   assert.equal(crumbSub([{ sub: '' }], '製作'), null);
+  assert.equal(crumbSub([{ sub: '破滅長袍' }, { sub: '破滅長袍' }], '製作'), '破滅長袍');
   assert.equal(crumbSub([], '副本'), null);
 });
 

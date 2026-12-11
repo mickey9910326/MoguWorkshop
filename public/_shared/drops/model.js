@@ -10,6 +10,8 @@ export const RANGES = [['7d', '近 7 天'], ['30d', '近 30 天'], ['all', '全�
 
 const KINDS = ['副本', '轉蛋', '製作', '其他'];
 const UNGROUPED = '未分組';
+// Same list and order as src/drops/craft.js (a test keeps them equal).
+export const CRAFT_SERIES = ['靈魂解放者系列', '布里安安系列', '破滅長袍', '其他'];
 const e = escapeHtml;
 
 export function parseHash(hash) {
@@ -55,6 +57,15 @@ export function kindCounts(rows) {
   for (const k of KINDS) out[k] = 0;
   for (const r of rows) if (KINDS.includes(r.kind)) out[r.kind]++;
   return out;
+}
+
+// Sub filter buttons on 近期: crafts show every series in a fixed order (zeros too).
+export function feedSubs(rows, kind) {
+  if (kind === '製作') {
+    const n = Object.fromEntries(subCounts(rows, kind));
+    return CRAFT_SERIES.map((s) => [s, n[s] ?? 0]);
+  }
+  return kind === '副本' || kind === '轉蛋' ? subCounts(rows, kind) : [];
 }
 
 export function subCounts(rows, kind) {
@@ -119,7 +130,7 @@ export const SHARE_COLS = [
   col('last_at', '最近一次', 'num', (r) => r.last_at, 'num'),
 ];
 
-const srcText = (r) => (r.kind === '其他' ? '開箱' : r.kind === '製作' ? '' : r.sub);
+const srcText = (r) => (r.kind === '其他' ? '開箱' : r.sub);
 export const FEED_COLS = [
   col('at', '時間', 'num', (r) => r.at),
   col('kind', '種類', 'text', (r) => r.kind, 'kd'),
@@ -231,6 +242,7 @@ function sourceHtml(r) {
       : link(buildHash({ view: 'stats', kind: '轉蛋', sub: r.sub }), r.sub);
   }
   if (r.kind === '其他') return '<span class="src">開箱</span>';
+  if (r.kind === '製作' && r.sub) return link(buildHash({ view: 'stats', kind: '製作', sub: r.sub }), r.sub);
   return '';
 }
 
@@ -246,7 +258,7 @@ export function itemLineHtml({ rows, kind, map }) {
   if (kind === '轉蛋' && map) {
     const end = endLabel(map);
     src = link(buildHash({ view: 'stats', kind, sub: map.name }), map.name) + (end ? `（${e(end)}）` : '');
-  } else if (kind === '副本' || kind === '轉蛋') {
+  } else if (kind === '副本' || kind === '轉蛋' || kind === '製作') {
     const counts = new Map();
     for (const r of rows) if (r.sub) counts.set(r.sub, (counts.get(r.sub) || 0) + 1);
     src = [...counts].sort((a, b) => (a[0] === UNGROUPED) - (b[0] === UNGROUPED) || b[1] - a[1])
@@ -275,7 +287,7 @@ export function gachaGroups(boxList, nowMs) {
 
 // The stats sub to go back to from an item page: the one sub every row shares, if any.
 export function crumbSub(rows, kind) {
-  if (kind !== '副本' && kind !== '轉蛋') return null;
+  if (kind !== '副本' && kind !== '轉蛋' && kind !== '製作') return null;
   const subs = new Set(rows.map((r) => r.sub));
   const [only] = subs;
   return subs.size === 1 && only && only !== UNGROUPED ? only : null;
@@ -293,7 +305,7 @@ export function contribLine(data) {
 // the first gacha box on sale. subs is ordered busiest first; null when there is nothing to pick.
 export function defaultStatSub(kind, subs, activeBoxes) {
   if (kind === '轉蛋') return activeBoxes[0] ?? subs[0] ?? null;
-  if (kind === '副本') return subs[0] ?? null;
+  if (kind === '副本' || kind === '製作') return subs[0] ?? null;
   return null;
 }
 

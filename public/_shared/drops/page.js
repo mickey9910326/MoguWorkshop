@@ -3,7 +3,7 @@ import {
   escapeHtml as e, STAT_KINDS, RANGES, parseHash, buildHash, filterFeed, kindCounts, subCounts,
   shareRows, sTotalOf, gachaInfo, feedRowHtml, itemLineHtml, emptyHtml, fmtTime, gachaGroups, crumbSub, newRows,
   SHARE_COLS, FEED_COLS, DEFAULT_FEED_SORT, defaultShareSort, nextSort, sortShare, sortFeed, sortTh,
-  contribLine, defaultStatSub,
+  contribLine, defaultStatSub, feedSubs, CRAFT_SERIES,
 } from './model.js';
 
 const SERVERS = ['全部', '娜歐', '貝婷', '愛麗沙'];
@@ -110,7 +110,7 @@ function feedBodyHtml() {
   const all = feedData.rows;
   const counts = kindCounts(all);
   const kinds = FEED_KINDS.map((k) => [k, k, counts[k]]);
-  const subs = st.kind === '副本' || st.kind === '轉蛋' ? subCounts(all, st.kind) : [];
+  const subs = feedSubs(all, st.kind);
   const rows = filterFeed(all, st);
   let body;
   if (!all.length) body = emptyHtml(st.server);
@@ -136,6 +136,8 @@ async function renderFeed() {
 }
 
 function statSubs(kindFeed, kind, sub, boxList) {
+  // Crafts: a fixed list of series, whatever the feed holds.
+  if (kind === '製作') return sub === '全部' || CRAFT_SERIES.includes(sub) ? [...CRAFT_SERIES] : [...CRAFT_SERIES, sub];
   const names = subCounts(kindFeed, kind).map(([s]) => s).filter((s) => s !== UNGROUPED);
   if (kind === '轉蛋') for (const b of boxList) if (!names.includes(b.name)) names.push(b.name);
   if (sub !== '全部' && sub !== UNGROUPED && !names.includes(sub)) names.push(sub);
@@ -182,17 +184,18 @@ async function renderStats(route) {
   const kind = STAT_KINDS.some(([k]) => k === route.kind) ? route.kind : '副本';
   const base = { server: st.server, kind };
   const statsFor = (s) => Promise.all([api('stats', { ...base, sub: s, range: st.range }), api('feed', { ...base, sub: s, limit: 30 })]);
-  // 副本 and 轉蛋 have no 全部: with no sub in the hash, pick one once the list of subs is known.
-  const picked = kind !== '製作' && route.sub ? route.sub : null;
-  const early = picked || kind === '製作' ? statsFor(picked ?? '全部') : null;
+  // No kind has 全部: with no sub in the hash, pick one once the list of subs is known.
+  const picked = route.sub || null;
+  const early = picked ? statsFor(picked) : null;
+  // 製作's series are a fixed list, so it needs no feed to know them.
   const [kindFeed, boxList] = await Promise.all([kind === '製作' ? Promise.resolve([]) : api('feed', base), boxes()]);
-  const sub = picked ?? (kind === '製作' ? '全部'
-    : defaultStatSub(kind, statSubs(kindFeed, kind, '全部', boxList), gachaGroups(boxList, Date.now()).active) ?? '全部');
+  const sub = picked
+    ?? defaultStatSub(kind, statSubs(kindFeed, kind, '全部', boxList), gachaGroups(boxList, Date.now()).active) ?? '全部';
   const [statRows, recent] = await (early ?? statsFor(sub));
   const box = kind === '轉蛋' && sub !== '全部' ? boxList.find((b) => b.name === sub) : null;
   const [official, aliasMap] = box ? await Promise.all([boxDetail(box), aliases()]) : [null, {}];
 
-  const subs = kind === '製作' ? [] : statSubs(kindFeed, kind, sub, boxList);
+  const subs = statSubs(kindFeed, kind, sub, boxList);
   const subGroup = kind === '轉蛋' ? gachaBar(boxList, subs, sub)
     : subs.length ? seg('ssub', subs.map((s) => [s, s]), sub, ' sub') : '';
   const head = statsFilters(kind, subGroup);

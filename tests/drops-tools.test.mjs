@@ -70,7 +70,8 @@ test('resubSql re-assigns sub and rebuilds aggregates from visible rows only', a
 
   const subs = (await db.prepare("SELECT item, sub FROM drops WHERE kind='轉蛋' ORDER BY at").all()).results;
   assert.deepEqual(subs.map((r) => r.sub), ['霜雪白兔箱子', '霜雪白兔箱子', '未分組', '未分組', '霜雪白兔箱子']);
-  assert.equal((await db.prepare("SELECT sub FROM drops WHERE kind='製作'").first()).sub, '');
+  // Crafts are not the gacha resub's business: their series stays as ingest wrote it.
+  assert.equal((await db.prepare("SELECT sub FROM drops WHERE kind='製作'").first()).sub, '靈魂解放者系列');
 
   const agg = await db.prepare(`SELECT
     (SELECT sum(n) FROM daily WHERE kind='轉蛋') dn, (SELECT sum(n) FROM totals WHERE kind='轉蛋') tn,

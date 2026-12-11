@@ -2,6 +2,7 @@
 // Who reported a drop lives on its row: by1 created it, by2 confirmed it (reporters = 2).
 import { classify, SERVERS } from './parse.js';
 import { boxOf } from './gacha.js';
+import { craftSeries } from './craft.js';
 
 const WINDOW = 2000;
 const HOUR = 3600_000;
@@ -103,7 +104,8 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
     if (budget <= 0) { dropped++; continue; }
     budget--;
     created++;
-    const sub = c.kind === '副本' ? c.boss : c.kind === '轉蛋' ? boxOf(gacha, c.item, at) : '';
+    const sub = c.kind === '副本' ? c.boss : c.kind === '轉蛋' ? boxOf(gacha, c.item, at)
+      : c.kind === '製作' ? craftSeries(c.item) : '';
     const fresh = [server, text, at - WINDOW, at + WINDOW, JSON.stringify(cands.filter((d) => d.id).map((d) => d.id)), userId, userId];
     // One D1 batch is one transaction: the insert is skipped if a concurrent upload already wrote
     // this drop, and changes() = 1 chains the daily/totals writes to that insert only.

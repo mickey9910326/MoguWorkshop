@@ -60,7 +60,10 @@ test('sub and channel per kind', async () => {
   const { results } = await db.prepare('SELECT kind, sub, channel FROM drops ORDER BY kind').all();
   const by = Object.fromEntries(results.map((x) => [x.kind, x]));
   assert.deepEqual(by['副本'], { kind: '副本', sub: '格倫貝爾納', channel: 3 });
-  assert.deepEqual(by['製作'], { kind: '製作', sub: '', channel: 4 });
+  assert.deepEqual(by['製作'], { kind: '製作', sub: '靈魂解放者系列', channel: 4 });
+  const sub = async (t) => (await one(db, `SELECT sub FROM ${t} WHERE kind = '製作'`)).sub;
+  assert.equal(await sub('daily'), '靈魂解放者系列');
+  assert.equal(await sub('totals'), '靈魂解放者系列');
   assert.deepEqual(by['其他'], { kind: '其他', sub: '', channel: null });
 });
 
