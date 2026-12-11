@@ -1,4 +1,5 @@
 // D1 writes for 上廣 uploads: cross-uploader dedup plus daily/totals aggregates (Worker-safe).
+// Who reported a drop lives on its row: by1 created it, by2 confirmed it (reporters = 2).
 import { classify, SERVERS } from './parse.js';
 import { boxOf } from './gacha.js';
 
@@ -25,19 +26,19 @@ export const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 // Texts travel as one JSON parameter (json_each) so a batch never hits D1's 100-bind limit.
 // The id NULL rows are contributors rows: every server row of this uploader (mine = 1) plus every
 // row counted today, enough to sum the uploader's hour/day and the site's day. The table holds
-// one row per uploader and server, so the scan stays small. Binds: user, user, today, then drops.
+// one row per uploader and server, so the scan stays small. IS keeps a NULL by1/by2 (rows from
+// before 0005 that had no report) not mine. Binds: user, user, today, user, user, then drops.
 const CANDIDATES = `SELECT NULL AS id, server AS text, last_at AS at, NULL AS reporters, user_id = ? AS mine,
     hour, hour_n, day, day_n
   FROM contributors WHERE user_id = ? OR day = ?
-  UNION ALL SELECT d.id, d.text, d.at, d.reporters, r.user_id IS NOT NULL AS mine, NULL, NULL, NULL, NULL
-  FROM drops d LEFT JOIN reports r ON r.drop_id = d.id AND r.user_id = ?
-  WHERE d.server = ? AND d.text IN (SELECT value FROM json_each(?)) AND d.at BETWEEN ? AND ?`;
+  UNION ALL SELECT d.id, d.text, d.at, d.reporters, (? IS d.by1 OR ? IS d.by2) AS mine, NULL, NULL, NULL, NULL
+  FROM drops d WHERE d.server = ? AND d.text IN (SELECT value FROM json_each(?)) AND d.at BETWEEN ? AND ?`;
 
 // A row inside the window that the read did not see and this upload has not reported:
-// another uploader inserted it after our read. Binds: server, text, lo, hi, seenIdsJson, userId.
+// another uploader inserted it after our read. Binds: server, text, lo, hi, seenIdsJson, user, user.
 const FRESH = `d.server = ? AND d.text = ? AND d.at BETWEEN ? AND ?
   AND d.id NOT IN (SELECT value FROM json_each(?))
-  AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.drop_id = d.id AND r.user_id = ?)`;
+  AND d.by1 IS NOT ? AND d.by2 IS NOT ?`;
 
 export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha, perHour = NEW_PER_HOUR }) {
   const rows = [];
@@ -56,7 +57,7 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
   const hour = utcHour(nowMs);
   const day = utcDay(nowMs);
   const { results } = await db.prepare(CANDIDATES)
-    .bind(userId, userId, day, userId, server, JSON.stringify(texts),
+    .bind(userId, userId, day, userId, userId, server, JSON.stringify(texts),
       rows[0].at - WINDOW, rows[rows.length - 1].at + WINDOW)
     .all();
   let hourUsed = 0;
@@ -92,9 +93,10 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
     }
     if (best) {
       best.used = true;
+      // reporters < 2 in SQL too: a concurrent confirmation that landed first keeps its by2.
       if (best.reporters < 2 && !best.mine) {
-        q('INSERT OR IGNORE INTO reports (drop_id, user_id) VALUES (?, ?)', best.id, userId);
-        q('UPDATE drops SET reporters = 2, confirmed = 1 WHERE id = ?', best.id);
+        q('UPDATE drops SET reporters = 2, confirmed = 1, by2 = ? WHERE id = ? AND reporters < 2 AND by1 IS NOT ?',
+          userId, best.id, userId);
       }
       continue;
     }
@@ -102,25 +104,23 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
     budget--;
     created++;
     const sub = c.kind === '副本' ? c.boss : c.kind === '轉蛋' ? boxOf(gacha, c.item, at) : '';
-    const fresh = [server, text, at - WINDOW, at + WINDOW, JSON.stringify(cands.filter((d) => d.id).map((d) => d.id)), userId];
+    const fresh = [server, text, at - WINDOW, at + WINDOW, JSON.stringify(cands.filter((d) => d.id).map((d) => d.id)), userId, userId];
     // One D1 batch is one transaction: the insert is skipped if a concurrent upload already wrote
-    // this drop, and changes() = 1 chains the report/daily/totals writes to that insert only.
-    q(`INSERT INTO drops (server, kind, sub, name, item, channel, at, text)
-      SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM drops d WHERE ${FRESH})`,
-    server, c.kind, sub, c.name, c.item, c.channel ?? null, at, text, ...fresh);
-    q('INSERT INTO reports (drop_id, user_id, at) SELECT last_insert_rowid(), ?, ? WHERE changes() = 1', userId, nowMs);
+    // this drop, and changes() = 1 chains the daily/totals writes to that insert only.
+    q(`INSERT INTO drops (server, kind, sub, name, item, channel, at, text, by1)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM drops d WHERE ${FRESH})`,
+    server, c.kind, sub, c.name, c.item, c.channel ?? null, at, text, userId, ...fresh);
     q(`INSERT INTO daily (server, kind, sub, item, day, n, last_at) SELECT ?, ?, ?, ?, ?, 1, ? WHERE changes() = 1
       ON CONFLICT (server, kind, sub, item, day) DO UPDATE SET n = n + 1, last_at = max(last_at, excluded.last_at)`,
     server, c.kind, sub, c.item, taipeiDay(at), at);
     q(`INSERT INTO totals (server, kind, sub, item, n, last_at) SELECT ?, ?, ?, ?, 1, ? WHERE changes() = 1
       ON CONFLICT (server, kind, sub, item) DO UPDATE SET n = n + 1, last_at = max(last_at, excluded.last_at)`,
     server, c.kind, sub, c.item, at);
-    // Skipped insert: join the concurrent row as its 2nd reporter (finds nothing if we inserted).
-    q(`INSERT OR IGNORE INTO reports (drop_id, user_id)
-      SELECT d.id, ? FROM drops d WHERE ${FRESH} AND d.reporters < 2 ORDER BY abs(d.at - ?) LIMIT 1`,
+    // Skipped insert: join the concurrent row as its 2nd reporter. Finds nothing if we inserted,
+    // since our own row has by1 = us.
+    q(`UPDATE drops SET reporters = 2, confirmed = 1, by2 = ? WHERE id = (
+      SELECT d.id FROM drops d WHERE ${FRESH} AND d.reporters < 2 ORDER BY abs(d.at - ?) LIMIT 1)`,
     userId, ...fresh, at);
-    q(`UPDATE drops SET reporters = 2, confirmed = 1
-      WHERE changes() = 1 AND id = (SELECT drop_id FROM reports WHERE rowid = last_insert_rowid())`);
     cands.push({ at, used: true });
     byText.set(text, cands);
   }

@@ -23,7 +23,7 @@ const up = (db, userId, items, extra = {}) =>
 const one = async (db, sql) => (await db.prepare(sql).all()).results[0];
 const snapshot = async (db) => ({
   drops: (await one(db, 'SELECT COUNT(*) c, SUM(reporters) r, SUM(confirmed) k FROM drops')),
-  reports: (await one(db, 'SELECT COUNT(*) c FROM reports')).c,
+  by: (await one(db, "SELECT group_concat(coalesce(by1, '-') || coalesce(by2, '-')) r FROM drops")).r,
   daily: (await one(db, 'SELECT COUNT(*) c, SUM(n) n FROM daily')),
   totals: (await one(db, 'SELECT COUNT(*) c, SUM(n) n FROM totals')),
 });
@@ -33,7 +33,7 @@ test('taipeiDay uses UTC+8', () => {
   assert.equal(taipeiDay(Date.parse('2026-11-28T16:00:00Z')), '2026-11-29');
 });
 
-test('new drop writes drops, report, daily, totals', async () => {
+test('new drop writes drops (by1), daily, totals', async () => {
   const db = openTestDb();
   const r = await up(db, 'A', [{ at: T, text: '  ' + GACHA + ' ' }]);
   assert.deepEqual(r, { accepted: 1, dropped: 0 });
@@ -46,8 +46,8 @@ test('new drop writes drops, report, daily, totals', async () => {
   assert.equal(d[0].text, GACHA);
   assert.equal(d[0].at, T);
   assert.equal(d[0].server, '娜歐');
-  const rep = await one(db, 'SELECT * FROM reports');
-  assert.deepEqual(rep, { drop_id: d[0].id, user_id: 'A', at: NOW });
+  assert.equal(d[0].by1, 'A');
+  assert.equal(d[0].by2, null);
   const day = await one(db, 'SELECT * FROM daily');
   assert.deepEqual(day, { server: '娜歐', kind: '轉蛋', sub: '甲箱', item: '精靈形象變換藥水(永恆太陽神)', day: '2026-11-28', n: 1, last_at: T });
   const tot = await one(db, 'SELECT * FROM totals');
@@ -74,7 +74,8 @@ test('two reporters 1.5s apart merge', async () => {
   assert.equal(d[0].confirmed, 1);
   assert.equal((await one(db, 'SELECT SUM(n) n FROM daily')).n, 1);
   assert.equal((await one(db, 'SELECT SUM(n) n FROM totals')).n, 1);
-  assert.equal((await one(db, 'SELECT COUNT(*) c FROM reports')).c, 2);
+  assert.equal(d[0].by1, 'A');
+  assert.equal(d[0].by2, 'B');
 });
 
 test('2.5s apart is a different drop', async () => {
@@ -189,6 +190,33 @@ test('daily equals drops', async () => {
   assert.equal((await one(db, 'SELECT COUNT(*) c FROM drops WHERE reporters <> 2')).c, 0);
 });
 
+test('uploads no longer write reports', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T, text: GACHA }, { at: T, text: DUNGEON }, { at: T, text: CRAFT }]);
+  await up(db, 'B', [{ at: T + 500, text: GACHA }, { at: T + 500, text: CHEST }]);
+  assert.equal((await one(db, 'SELECT COUNT(*) c FROM reports')).c, 0);
+  assert.equal((await db.prepare('SELECT reporters FROM drops WHERE text = ?').bind(GACHA).first()).reporters, 2);
+});
+
+test('legacy drop without by1 can be confirmed once', async () => {
+  const db = openTestDb();
+  await db.prepare(`INSERT INTO drops (server, kind, sub, name, item, at, text, reporters)
+    VALUES ('娜歐', '轉蛋', '甲箱', 'n', '精靈形象變換藥水(永恆太陽神)', ?, ?, 1)`).bind(T, GACHA).run();
+  await up(db, 'B', [{ at: T, text: GACHA }]);
+  const row = () => one(db, 'SELECT COUNT(*) c, reporters, confirmed, by1, by2 FROM drops');
+  assert.deepEqual(await row(), { c: 1, reporters: 2, confirmed: 1, by1: null, by2: 'B' });
+  await up(db, 'C', [{ at: T, text: GACHA }]);
+  assert.deepEqual(await row(), { c: 1, reporters: 2, confirmed: 1, by1: null, by2: 'B' });
+});
+
+test('a user never confirms their own drop', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T, text: GACHA }]);
+  await up(db, 'A', [{ at: T + 500, text: GACHA }, { at: T, text: GACHA }], { nowMs: NOW + 30_000 });
+  const { results } = await db.prepare('SELECT reporters, by1, by2 FROM drops ORDER BY at').all();
+  assert.deepEqual(results.map((x) => ({ ...x })), [{ reporters: 1, by1: 'A', by2: null }, { reporters: 1, by1: 'A', by2: null }]);
+});
+
 function counting(db) {
   const c = { queries: 0, batches: 0 };
   const wrap = (st) => ({
@@ -248,11 +276,11 @@ test('interleaved uploads of one drop insert it once', async () => {
   await flush();
   await g.release();
   assert.deepEqual(await Promise.all([a, b]), [{ accepted: 1, dropped: 0 }, { accepted: 2, dropped: 0 }]);
-  const { results } = await raw.prepare('SELECT d.text, d.reporters, d.confirmed, count(r.user_id) AS reps FROM drops d JOIN reports r ON r.drop_id = d.id GROUP BY d.id ORDER BY d.at').all();
+  const { results } = await raw.prepare('SELECT text, reporters, confirmed, by1, by2 FROM drops ORDER BY at').all();
   assert.deepEqual(results.map((x) => ({ ...x })), [
-    { text: CRAFT, reporters: 1, confirmed: 0, reps: 1 },
-    { text: DUNGEON, reporters: 1, confirmed: 0, reps: 1 },
-    { text: GACHA, reporters: 2, confirmed: 1, reps: 2 },
+    { text: CRAFT, reporters: 1, confirmed: 0, by1: 'A', by2: null },
+    { text: DUNGEON, reporters: 1, confirmed: 0, by1: 'B', by2: null },
+    { text: GACHA, reporters: 2, confirmed: 1, by1: 'A', by2: 'B' },
   ]);
   assert.equal((await one(raw, 'SELECT SUM(n) n FROM daily')).n, 3);
   assert.equal((await one(raw, 'SELECT SUM(n) n FROM totals')).n, 3);
@@ -269,7 +297,7 @@ test('interleaved same-text pairs stay two drops with two reporters each', async
   await Promise.all([a, b, c]);
   const { results } = await raw.prepare('SELECT reporters, confirmed FROM drops ORDER BY at').all();
   assert.deepEqual(results.map((x) => ({ ...x })), [{ reporters: 2, confirmed: 1 }, { reporters: 2, confirmed: 1 }]);
-  assert.equal((await one(raw, 'SELECT COUNT(*) c FROM reports')).c, 4);
+  assert.equal((await one(raw, 'SELECT COUNT(by1) + COUNT(by2) n FROM drops')).n, 4);
   assert.equal((await one(raw, 'SELECT SUM(n) n FROM daily')).n, 2);
   assert.equal((await one(raw, 'SELECT SUM(n) n FROM totals')).n, 2);
 });
