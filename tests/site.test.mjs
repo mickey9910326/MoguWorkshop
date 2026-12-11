@@ -234,7 +234,7 @@ test('drops page content is in the HTML', () => {
     '<p class="lead">瑪奇台服的副本、轉蛋、製作等全服上廣，由開啟「貢獻資料」的 mogugi 使用者回報。</p>',
     '<link rel="stylesheet" href="/_shared/drops/drops.css">',
     '<script type="module" src="/_shared/drops/page.js"></script>',
-    '<a data-v="feed" href="#feed">最新</a>', '<a data-v="stats" href="#stats">統計</a>',
+    '<a data-v="feed" href="#feed">近期</a>', '<a data-v="stats" href="#stats">統計</a>',
     '<a data-v="howto" href="#howto">如何貢獻</a>', '<section id="howto-page" class="howto card" hidden>',
     '<div id="contrib" class="contrib"',
     '/_shared/drops/contribute-tab.jpg', '/_shared/drops/contribute-switch.png',

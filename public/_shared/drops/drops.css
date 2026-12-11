@@ -24,6 +24,10 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
 .contrib .srv { white-space: nowrap; }
 .contrib .srv b { font-family: var(--font-num); font-weight: 600; color: var(--accent); margin-left: 2px; }
 .contrib .srv.zero, .contrib .srv.zero b { color: var(--muted); }
+/* One line on phones: at 360px this needs 298px even with two-digit counts on every server (305px free). */
+@media (max-width: 560px) {
+  .contrib { flex-wrap: nowrap; font-size: 13px; column-gap: 10px; }
+}
 
 /* The 如何貢獻 tab. */
 .howto { font-size: 14px; }
@@ -35,26 +39,76 @@ main.drops .lead { margin: 4px 0 0; font-size: 14px; max-width: none; }
   font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
   border-radius: 8px; padding: 6px 10px; min-width: 200px; flex: 1;
 }
+/* Stats filters. Desktop: 種類 with server/range on the right, then the subs on their own line.
+   Phones (no room for all three on one line): server/range, then 種類, then the subs. */
+.filters { row-gap: 8px; }
+.filters > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters .f-kind { order: 1; }
+.filters .f-opt { order: 2; margin-left: auto; }
+.filters .f-sub { order: 3; flex-basis: 100%; }
+/* Server / range drop-downs (stats, 近期, item pages) sit at button height next to the segs. */
+.filters .pick, .search .pick, .opts .pick { font-size: 14px; padding: 0 8px; height: 34px; color: var(--ink); }
+.search input { height: 34px; padding-top: 0; padding-bottom: 0; }
+/* The past-box list would size to its longest name; keep it a small button-sized control. */
+.filters .f-sub .pick { width: 6em; color: var(--muted); }
+.filters .f-sub .pick.on { color: var(--ink); }
+@media (max-width: 640px) {
+  .filters > div { flex-basis: 100%; }
+  .filters .f-opt { order: 0; margin-left: 0; }
+  /* Subs (6+ bosses) wrap, and every wrapped line's buttons stretch to fill it. */
+  .filters .f-sub .seg, .fill .seg { flex: 1 1 auto; }
+  .filters .f-sub .seg button, .fill .seg button { flex: 1 1 auto; white-space: nowrap; }
+  /* 近期: the server drop-down and the search box share one line. */
+  .search input { min-width: 0; }
+}
 .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { font: inherit; font-size: 14px; background: var(--surface); color: var(--muted); border: 0; padding: 6px 14px; cursor: pointer; }
+/* Dividers: a 1px line on each button's left and top edge. The seg clips them at its own border,
+   so only the lines between buttons (and between wrapped lines) show. */
+.seg { --divider: color-mix(in srgb, var(--line) 55%, transparent); }
+.seg button { box-shadow: -1px 0 0 var(--divider), 0 -1px 0 var(--divider); }
+/* High-DPI screens (phones) can draw a half-pixel hairline. */
+@media (min-resolution: 2dppx) {
+  .seg button { box-shadow: -0.5px 0 0 var(--divider), 0 -0.5px 0 var(--divider); }
+}
 .seg button.on { background: var(--accent-soft); color: var(--ink); }
 .seg button:hover { color: var(--ink); }
 .subseg { margin-top: -4px; }
 .subseg button { font-size: 13px; padding: 4px 12px; }
 
 #view .card { padding: 16px; margin-bottom: 16px; overflow-x: auto; }
-#view .card h2 { font-size: 18px; font-weight: 600; margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+#view .card h2 { font-size: 18px; font-weight: 600; margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 #view .card h2 small { color: var(--muted); font-weight: 400; font-size: 13px; }
 
 #view table { border-collapse: collapse; width: 100%; }
-#view th { color: var(--muted); font-weight: 400; text-align: left; font-size: 13px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+#view th { color: var(--muted); font-weight: 400; text-align: left; font-size: 13px; padding: 2px 10px 3px; border-bottom: 1px solid var(--line); }
 .sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; white-space: nowrap; }
 .sort:hover { color: var(--ink); }
 th[aria-sort="ascending"] .sort, th[aria-sort="descending"] .sort { color: var(--ink); }
-#view td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+/* The arrow hangs in the space left of the label and takes no width, so labels stay put. */
+.sort { position: relative; }
+.arr {
+  position: absolute; right: 100%; top: 50%; margin-right: 2px; width: 0.65em; height: 0.8em;
+  transform: translateY(-50%);
+  fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.arr.down { transform: translateY(-50%) rotate(180deg); }
+#view td { padding: 4px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 #view tr:last-child td { border-bottom: 0; }
 .t { font-family: var(--font-num); color: var(--muted); white-space: nowrap; font-size: 13px; }
 #view .num { font-family: var(--font-num); text-align: right; white-space: nowrap; }
+/* Table figures: Chakra Petch has no tabular digits (1111 is 22px, 0000 is 38px), so columns
+   would not line up; Noto Sans TC (already loaded) does, with tabular-nums. */
+#view table .num, #view table .t, #view table .ch { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+/* Number columns share one width (the item name takes the rest); the time lines up under its header. */
+#view table.share th.num { width: 6.5em; }
+/* Desktop only (phones size columns with grid tracks): 官方機率 holds the longest figures, and the
+   right-aligned time column gets extra room on its left so 0.0521% and 12/11 13:27 do not run together. */
+@media (min-width: 641px) {
+  #view table.share.off th:nth-child(5) { width: 8em; }
+  #view table.share th:last-child { width: 8.5em; }
+}
+#view table.share td.t { text-align: right; }
 .k { display: inline-block; font-size: 12px; padding: 0 7px; border-radius: 6px; border: 1px solid currentColor; white-space: nowrap; }
 .k.轉蛋 { color: var(--gold); }
 .k.副本 { color: var(--cap); }
@@ -70,12 +124,25 @@ th[aria-sort="ascending"] .sort, th[aria-sort="descending"] .sort { color: var(-
 .more .note { margin: 0 0 0 10px; align-self: center; }
 .src { color: var(--muted); font-size: 13px; }
 .ch { font-family: var(--font-num); color: var(--muted); font-size: 12px; white-space: nowrap; }
-.meter { height: 8px; background: var(--accent); border-radius: 4px; min-width: 2px; }
-#view .meter-cell { width: 38%; }
 .zero td, .zero td a { color: var(--muted); }
-.zero .meter { display: none; }
 .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
 .bar + .note { margin: -4px 0 14px; }
+.info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; margin: 0; }
+.info dt { color: var(--muted); font-size: 13px; }
+.info dd { margin: 2px 0 0; font-family: var(--font-num); font-size: 20px; font-weight: 600; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 12px 0 0; font-size: 13px; }
+.meta div { display: flex; }
+.meta dt { color: var(--muted); flex: none; white-space: nowrap; }
+.meta dt::after { content: '：'; }
+.meta dd { margin: 0; white-space: nowrap; }
+.warn { color: #d03b3b; font-weight: 700; margin: 10px 0 0; }
+/* After the base rules so it wins: three figures on one row and the sale period on one line at 360px. */
+@media (max-width: 560px) {
+  .info { gap: 8px 12px; }
+  .info dt { font-size: 12px; }
+  .info dd { font-size: 17px; }
+  .meta { font-size: 12px; }
+}
 .crumb { font-size: 14px; margin-bottom: 10px; color: var(--muted); }
 .empty { color: var(--muted); padding: 20px; text-align: center; }
 .itemtitle { font-size: 22px; font-weight: 600; margin: 4px 0 2px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -96,35 +163,58 @@ th[aria-sort="ascending"] .sort, th[aria-sort="descending"] .sort { color: var(-
   #view table.feed, #view table.feed tbody, #view table.share, #view table.share thead, #view table.share tbody { display: block; }
   /* The header becomes one row of small sort buttons above the stacked rows. */
   #view table.feed thead { display: block; }
-  #view table.feed thead tr { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 0 8px; }
+  #view table.feed thead tr { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 0 4px; }
   #view table.feed th { padding: 0; border: 0; }
-  #view table.feed tr {
-    display: grid; grid-template-columns: auto auto auto 1fr auto; column-gap: 8px; row-gap: 2px;
-    align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line);
+  /* Room for the hanging sort arrow of the first label (always there, so labels never shift). */
+  #view table.feed th:first-child, #view table.share th:first-child { padding-left: 12px; }
+  /* Line 1: the item name, full width. Line 2, small and muted:
+     time, kind, source, channel · server, name (wraps if a long source needs it). */
+  #view table.feed tbody tr {
+    display: flex; flex-wrap: wrap; column-gap: 6px; row-gap: 1px;
+    align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line);
   }
   #view table.feed tr:last-child { border-bottom: 0; }
   #view table.feed td { padding: 0; border: 0; }
-  #view table.feed .t { grid-row: 1; grid-column: 1; }
-  #view table.feed .kd { grid-row: 1; grid-column: 2; }
-  #view table.feed .sv { grid-row: 1; grid-column: 3; }
-  #view table.feed .nm { grid-row: 1; grid-column: 4; }
-  #view table.feed .ch { grid-row: 1; grid-column: 5; text-align: right; }
-  #view table.feed .it { grid-row: 2; grid-column: 1 / 5; }
-  #view table.feed .src-col { grid-row: 2; grid-column: 5; text-align: right; white-space: nowrap; }
-  #view table.feed .it { min-width: 0; }
+  #view table.feed tbody td:not(.it) { font-size: 12px; color: var(--muted); }
+  /* Same order in the header (sort labels) and the rows. Columns: 時間 種類 伺服器 名字 物品 來源 頻道. */
+  #view table.feed tr > :nth-child(5) { order: 0; }
+  #view table.feed tbody .it { flex: 1 1 100%; min-width: 0; }
+  #view table.feed tr > :nth-child(1) { order: 1; }
+  #view table.feed tr > :nth-child(2) { order: 2; }
+  #view table.feed tr > :nth-child(6) { order: 3; }
+  #view table.feed tr > :nth-child(7) { order: 4; }
+  #view table.feed tr > :nth-child(3) { order: 5; }
+  #view table.feed tr > :nth-child(4) { order: 6; }
+  #view table.feed tbody .ch:empty { display: none; }
+  #view table.feed tbody .sv { margin-left: 4px; } /* a little air between "where" and "who" */
+  #view table.feed .src-col .src, #view table.feed .who { font-size: inherit; }
+  /* 近期 kinds: five buttons fit one line at 360px with tighter padding. */
+  .fill .seg button { padding-left: 6px; padding-right: 6px; }
 
-  #view table.share { --cols: 3; }
-  #view table.share.off { --cols: 5; }
+  /* Line 1: item name. Line 2: the numbers, then 最近一次.
+     Every row is its own grid, so the tracks are fixed shares (not auto) to keep columns aligned. */
   #view table.share tr {
-    display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-    column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 6px; row-gap: 1px; padding: 5px 0; border-bottom: 1px solid var(--line); align-items: baseline;
   }
-  #view table.share th:first-child { grid-column: 1 / -1; }
+  #view table.share tr > :first-child { grid-column: 1 / -1; }
+  /* With the official columns, five numbers need ~294px and a 360px phone has ~279px,
+     so 最近一次 moves up to the right of the item name. */
+  #view table.share.off tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
+  }
+  #view table.share.off tr > :first-child { grid-row: 1; grid-column: 1 / -2; }
+  #view table.share.off tr > :last-child { grid-row: 1; grid-column: -2 / -1; }
   #view table.share th:not(:first-child), #view table.share td:not(.it) { text-align: right; }
   #view table.share tbody tr:last-child { border-bottom: 0; }
+  #view table.share thead tr { padding-top: 0; padding-bottom: 2px; }
   #view table.share td, #view table.share th { padding: 0; border: 0; }
-  #view table.share .sort { white-space: normal; }
-  #view table.share .it { grid-column: 1 / -1; }
-  #view table.share .meter-cell { display: none; }
+  #view table.share th { font-size: 12px; }
+  #view table.share th.num { width: auto; } /* the grid tracks size the columns here */
+  /* Stacked rows: tighter lines so each row is not mostly white space. */
+  #view table.share tbody tr, #view table.feed tbody tr { line-height: 1.35; }
+  #view table.share .t { font-size: 12px; }
 }
 .nokind .kd { display: none; }
+/* Item page: every row is the page's own item, so the 物品 column says nothing. */
+#view table.noitem tr > :nth-child(5) { display: none; }

@@ -4,7 +4,6 @@ import { escapeHtml } from '../mogugi/releases.js';
 
 export { escapeHtml };
 
-export const SHARE_NOTE = '占比是出貨次數/總廣播次數，非掉落率！';
 export const EMPTY_TEXT = '這個伺服器沒有紀錄';
 export const STAT_KINDS = [['副本', '副本'], ['轉蛋', '轉蛋'], ['製作', '道具製作']];
 export const RANGES = [['7d', '近 7 天'], ['30d', '近 30 天'], ['all', '全部']];
@@ -93,9 +92,8 @@ export function shareRows(statsRows, official, aliases = {}) {
     for (const o of byName.values()) if (!merged.has(o.item)) list.push({ item: o.item, n: 0, last_at: null, key: o.item });
   }
   const total = list.reduce((a, r) => a + r.n, 0);
-  const max = Math.max(1, ...list.map((r) => r.n));
   return list.map(({ key, ...r }) => {
-    const out = { ...r, pct: (total ? (r.n / total) * 100 : 0).toFixed(1) + '%', bar: (r.n / max) * 100 };
+    const out = { ...r, pct: (total ? (r.n / total) * 100 : 0).toFixed(1) + '%' };
     if (official) {
       const o = byName.get(key);
       out.offPctNum = o ? o.pct : null;
@@ -118,7 +116,7 @@ export const SHARE_COLS = [
   col('pct', '占比', 'num', (r) => r.n, 'num'),
   col('offShare', '官方占比', 'num', (r) => r.offShareNum, 'num'),
   col('offPct', '官方機率', 'num', (r) => r.offPctNum, 'num'),
-  col('last_at', '最近一次', 'num', (r) => r.last_at),
+  col('last_at', '最近一次', 'num', (r) => r.last_at, 'num'),
 ];
 
 const srcText = (r) => (r.kind === '其他' ? '開箱' : r.kind === '製作' ? '' : r.sub);
@@ -161,8 +159,12 @@ export const sortFeed = (rows, sort) => sortBy(rows, FEED_COLS, sort);
 export function sortTh(table, c, sort) {
   const on = sort?.key === c.key;
   const aria = on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
-  const arrow = on ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : '';
-  return `<th${c.cls ? ` class="${c.cls}"` : ''} aria-sort="${aria}"><button type="button" class="sort" data-act="sort" data-v="${e(table)}:${c.key}">${e(c.label)}${arrow}</button></th>`;
+  // A thin line arrow in the text colour, before the label; the CSS hangs it outside the
+  // label's box so the label never moves when the sort changes.
+  const arrow = on
+    ? `<svg class="arr ${sort.dir === 'asc' ? 'up' : 'down'}" viewBox="0 0 10 12" aria-hidden="true"><path d="M5 11V1.5M1.5 5 5 1.5 8.5 5"/></svg>`
+    : '';
+  return `<th${c.cls ? ` class="${c.cls}"` : ''} aria-sort="${aria}"><button type="button" class="sort" data-act="sort" data-v="${e(table)}:${c.key}">${arrow}${e(c.label)}</button></th>`;
 }
 
 // Taiwan is a fixed UTC+8, so shifting the instant avoids any dependence on the local TZ.
@@ -202,12 +204,20 @@ function periodOf(box) {
   return a && b ? `${a} ~ ${b}` : a || b;
 }
 
-export function officialNote(box, sTotal) {
-  const safe = /^https?:\/\//i.test(String(box.url ?? ''));
-  const label = '官方機率頁';
-  const src = safe ? `<a href="${e(box.url)}" target="_blank" rel="noopener">${label}</a>` : label;
+// Only S-grade pulls are broadcast, so broadcasts ÷ (S total %) estimates every pull made.
+export function gachaInfo(box, sTotal, total) {
+  const out = (url, label) => (/^https?:\/\//i.test(String(url ?? ''))
+    ? `<a href="${e(url)}" target="_blank" rel="noopener">${e(label)}</a>` : e(label));
+  const name = box.name ?? '';
   const period = periodOf(box);
-  return `<p class="note">官方機率取自${src}${period ? `（${e(period)}）` : ''}。只有 S 級會上廣，官方占比＝官方機率 ÷ S 級機率總和（${Number(sTotal).toFixed(4)}%），可以跟占比直接比。</p>`;
+  const s = Number(sTotal);
+  const est = s > 0 ? Math.round(total / (s / 100)).toLocaleString('en-US') : '—';
+  const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  return `<dl class="info">${row('統計上廣次數', Number(total).toLocaleString('en-US'))}${row('預估總轉蛋數', est)}`
+    + `${row('S 級總機率', s > 0 ? `${s.toFixed(4)}%` : '—')}</dl>`
+    + `<dl class="meta">${box.sale ? row('官方銷售網頁', out(box.sale, name)) : ''}`
+    + `${row('官方機率網頁', out(box.url, `${name}機率表`))}${row('銷售時間', period ? e(period) : '—')}</dl>`
+    + '<p class="warn">占比非獎品機率!!!</p>';
 }
 
 const link = (href, txt) => `<a href="${e(href)}">${e(txt)}</a>`;
