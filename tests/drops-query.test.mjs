@@ -131,7 +131,7 @@ test('feed and item rows carry masked names; D1 keeps the raw text', async () =>
 
 test('contributors counts uploads inside the window, per server', async () => {
   const db = openTestDb();
-  const add = (s, u, at) => db.prepare('INSERT INTO contributors VALUES (?, ?, ?)').bind(s, u, at).run();
+  const add = (s, u, at) => db.prepare('INSERT INTO contributors (server, user_id, last_at) VALUES (?, ?, ?)').bind(s, u, at).run();
   await add('娜歐', 'a', NOW - 1000);
   await add('娜歐', 'b', NOW - CONTRIB_WINDOW_MS + 1);
   await add('娜歐', 'c', NOW - CONTRIB_WINDOW_MS); // just outside

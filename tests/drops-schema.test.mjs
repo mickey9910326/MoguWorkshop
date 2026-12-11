@@ -11,6 +11,30 @@ test('schema creates all tables', async () => {
   for (const i of ['drops_dedup', 'drops_server_at', 'drops_at', 'drops_item_at']) assert.ok(names.has(i), i);
 });
 
+test('0005 adds reporter and counter columns without indexes', async () => {
+  const db = openTestDb();
+  const cols = async (t) => (await db.prepare(`SELECT name FROM pragma_table_info('${t}')`).all()).results.map((r) => r.name);
+  for (const c of ['by1', 'by2']) assert.ok((await cols('drops')).includes(c), c);
+  for (const c of ['hour', 'hour_n', 'day', 'day_n']) assert.ok((await cols('contributors')).includes(c), c);
+  const { results } = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'contributors' AND sql IS NOT NULL").all();
+  assert.deepEqual(results, []);
+});
+
+test('0005 backfills by1 and by2 from reports', async () => {
+  const db = openTestDb({ stopBefore: '0005' });
+  const ins = (sql) => db.prepare(sql).run();
+  await ins(`INSERT INTO drops (id, server, kind, name, item, at, text, reporters) VALUES
+    (1,'娜歐','其他','n','i',1,'t',2), (2,'娜歐','其他','n','i',2,'t',2), (3,'娜歐','其他','n','i',3,'t',1),
+    (4,'娜歐','其他','n','i',4,'t',1)`);
+  // 1: creator has at, 2nd has NULL. 2: pre-0002, both NULL (insert order decides). 3: single reporter. 4: none.
+  await ins(`INSERT INTO reports (drop_id, user_id, at) VALUES (1,'B',NULL), (1,'A',100), (2,'C',NULL), (2,'D',NULL), (3,'E',300)`);
+  await db.migrateRest();
+  const { results } = await db.prepare('SELECT id, by1, by2 FROM drops ORDER BY id').all();
+  assert.deepEqual(results, [
+    { id: 1, by1: 'A', by2: 'B' }, { id: 2, by1: 'C', by2: 'D' }, { id: 3, by1: 'E', by2: null }, { id: 4, by1: null, by2: null },
+  ]);
+});
+
 test('batch rolls back on failure', async () => {
   const db = openTestDb();
   const ins = (id, uid) => db.prepare('INSERT INTO reports (drop_id, user_id) VALUES (?, ?)').bind(id, uid);
