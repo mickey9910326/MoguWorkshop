@@ -25,6 +25,17 @@ export function scanWindow(knownIds, below = BELOW, above = ABOVE) {
   return ids;
 }
 
+// One found page as the scheduled task sees it; sale is the box's own sale page, null when the
+// official page links none (the PR then says so).
+export function scanEntry(html, id, url, boxes) {
+  try {
+    const box = parseOfficialPage(html, id, url);
+    return { id, url, name: box.name, sale: box.sale ?? null, start: box.start, end: box.end, problems: checkBox(box, boxes) };
+  } catch (e) {
+    return { id, url, name: null, sale: null, problems: [`解析失敗：${e.message}`] };
+  }
+}
+
 async function main() {
   const data = readGacha();
   const ids = scanWindow(data.boxes.map((b) => b.id));
@@ -34,16 +45,7 @@ async function main() {
     const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; gacha-scan)' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
     const html = await res.text();
-    if (classifyPage(html) === 'gacha') {
-      let entry;
-      try {
-        const box = parseOfficialPage(html, id, url);
-        entry = { id, url, name: box.name, start: box.start, end: box.end, problems: checkBox(box, data.boxes) };
-      } catch (e) {
-        entry = { id, url, name: null, problems: [`解析失敗：${e.message}`] };
-      }
-      found.push(entry);
-    }
+    if (classifyPage(html) === 'gacha') found.push(scanEntry(html, id, url, data.boxes));
     await new Promise((r) => setTimeout(r, DELAY_MS));
   }
   // One JSON document on stdout: the scheduled task reads it.

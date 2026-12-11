@@ -5,14 +5,34 @@ import { openTestDb } from './d1.mjs';
 import { ingest } from '../src/drops/store.js';
 import { parseOfficialPage, readGacha, bundleText, BASE } from '../tools/gacha-fetch.mjs';
 import { checkBox } from '../tools/gacha-check.mjs';
-import { classifyPage, scanWindow } from '../tools/gacha-scan.mjs';
+import { classifyPage, scanWindow, scanEntry } from '../tools/gacha-scan.mjs';
 import { resubSql, sinceForChange } from '../tools/drops-resub.mjs';
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 const data = readGacha();
 
+test('parseOfficialPage takes the box sale page from the body, never the shared footer link', () => {
+  const sale = (id) => parseOfficialPage(fixture(`gacha-${id}.html`), id, BASE + id).sale;
+  const G = 'https://mabinogi-gama-event.beanfun.com/index?Url=';
+  assert.equal(sale('20495'), G + '926DD89DFB1E362371008480F4615115.4529');
+  assert.equal(sale('20436'), G + '43821100FB624E74E476A1C12087C465.4525');
+  assert.equal(sale('20413'), G + 'A7DC2B9AA4439E8631E2861D4F030BDA.4524');
+  assert.equal(sale('20315'), undefined); // only the footer link: no sale page
+});
+
+test('scanEntry reports the sale page, or null when the page has none', () => {
+  const others = data.boxes.filter((b) => b.id !== '20495' && b.id !== '20315');
+  const e = scanEntry(fixture('gacha-20495.html'), '20495', BASE + '20495', others);
+  assert.equal(e.name, '幕星晚宴箱子');
+  assert.equal(e.sale, 'https://mabinogi-gama-event.beanfun.com/index?Url=926DD89DFB1E362371008480F4615115.4529');
+  assert.equal(scanEntry(fixture('gacha-20315.html'), '20315', BASE + '20315', []).sale, null);
+  const bad = scanEntry('<div class="h1Title">x</div>', '1', 'u', []);
+  assert.equal(bad.name, null);
+  assert.match(bad.problems[0], /^解析失敗：/);
+});
+
 test('every saved official page parses to exactly the committed table', () => {
-  for (const id of ['20315', '20413', '20436']) {
+  for (const id of ['20315', '20413', '20436', '20495']) {
     const box = parseOfficialPage(fixture(`gacha-${id}.html`), id, BASE + id);
     assert.deepEqual(box, data.boxes.find((b) => b.id === id), id);
   }

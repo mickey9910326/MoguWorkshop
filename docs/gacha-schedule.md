@@ -12,8 +12,8 @@
 
 | 指令 | 做什麼 |
 |---|---|
-| `node tools/gacha-scan.mjs` | 從已知最大 EventADID 往下 20、往上 60 掃，列出還沒收錄的轉蛋頁與檢查結果（JSON） |
-| `node tools/gacha-fetch.mjs <id>` | 抓一頁、檢查、寫 JSON 並重建 `src/drops/gacha-data.js`；沒過檢查就不寫入（`--force` 可強制） |
+| `node tools/gacha-scan.mjs` | 從已知最大 EventADID 往下 20、往上 60 掃，列出還沒收錄的轉蛋頁、銷售頁（`sale`）與檢查結果（JSON） |
+| `node tools/gacha-fetch.mjs <id>` | 抓一頁、檢查、寫 JSON 並重建 `src/drops/gacha-data.js`；沒過檢查就不寫入（`--force` 可強制）。銷售頁取自機率頁內文的 `mabinogi-gama-event.beanfun.com` 連結（頁尾選單那個共用連結不算），存成 `sale` |
 | `node tools/gacha-fetch.mjs --rebuild` | 改過 `manual.json` 後重建 `gacha-data.js` |
 | `node tools/drops-resub.mjs --since-ref <commit>` | 只重算該 commit 之後轉蛋表變動影響到的上廣；沒影響就不輸出 |
 
@@ -59,7 +59,7 @@ CRON_TZ=Asia/Taipei 7 11,13,15 * * 4
 5. 推到分支 claude/gacha-<id>（多頁就用最小的 id），用 REST 開 PR（gh pr 指令不能用）：
    gh api repos/{owner}/{repo}/pulls -f title='轉蛋：<箱子名稱>（<id>）' -f head=claude/gacha-<id> -f base=main -f body=...
    已經有同一分支的 PR 就不要重開。PR 內容：
-   - 箱子名稱、官方頁網址、期間（台灣時間）
+   - 箱子名稱、官方頁網址、官方銷售頁網址（scan 的 sale；是 null 就寫「官方頁沒連到銷售頁」）、期間（台灣時間）
    - 各等級項數、機率合計、S 級合計
    - S 級品項完整清單（品名＋機率）
    - 跟上一期 S 級比：新增、沒了的品名

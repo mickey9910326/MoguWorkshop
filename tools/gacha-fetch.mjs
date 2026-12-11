@@ -59,7 +59,17 @@ export function parseOfficialPage(html, id, url) {
     else items.push({ grade: g[1], category, item: cells[2], pct });
   }
   if (!items.length) throw new Error('no item rows found');
-  return { id: String(id), name, url, start, end, items };
+  const sale = salePage(body);
+  return { id: String(id), name, url, ...(sale ? { sale } : {}), start, end, items };
+}
+
+// The box's own sale page is a gama-event link in the page body; the footer menu
+// (<li> items) links a shared gama-event page on every box, so it never counts.
+function salePage(body) {
+  for (const m of body.matchAll(/<a\b[^>]*href="(https:\/\/mabinogi-gama-event\.beanfun\.com\/[^"]+)"/gi)) {
+    if (!/<li\b[^<]*$/i.test(body.slice(Math.max(0, m.index - 40), m.index))) return decode(m[1]);
+  }
+  return '';
 }
 
 function readJson(path) {
