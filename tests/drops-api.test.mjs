@@ -140,9 +140,13 @@ test('GET responses are cached 60s and noindex', async () => {
   assert.equal(s.status, 200);
   const i = await call(new Request('https://x.test/api/drops/item?item=abc&range=all'));
   assert.equal(i.status, 200);
-  // cache hit is returned as is
-  cache.m.set(url, new Response('[1]', { headers: { 'content-type': 'application/json; charset=utf-8' } }));
-  assert.equal(await (await call(new Request(url))).text(), '[1]');
+  // cache hit: same body, but browsers are told 60 s again (Cloudflare rewrites a cached copy's
+  // cache-control to the zone's 4 h Browser Cache TTL, which froze the page's counts for hours)
+  cache.m.set(url, new Response('[1]', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=14400' } }));
+  const hit = await call(new Request(url));
+  assert.equal(await hit.text(), '[1]');
+  assert.equal(hit.headers.get('cache-control'), 'public, max-age=60');
+  assert.equal(hit.headers.get('content-type'), 'application/json; charset=utf-8');
 });
 
 test('worker routes non-api paths to ASSETS', async () => {

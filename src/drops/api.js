@@ -11,6 +11,7 @@ const MAX_ITEMS = 200;
 const MAX_FEED = 300;
 const MIN_GAP_MS = 20_000;
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'x-robots-tag': 'noindex' };
+const READ_CACHE = 'public, max-age=60';
 
 // Best effort per-isolate rate limit; stale entries are swept so the map stays small.
 const lastReport = new Map();
@@ -130,10 +131,16 @@ async function read(request, env, ctx, now, cache, path) {
 
   const key = cacheKey(url, path, parsed.args);
   const hit = cache && await cache.match(key);
-  if (hit) return hit;
+  // Cloudflare hands a cached copy back with the zone's Browser Cache TTL (4 h) as its max-age;
+  // reset it so browsers never keep a reply longer than the edge does.
+  if (hit) {
+    const res = new Response(hit.body, hit);
+    res.headers.set('cache-control', READ_CACHE);
+    return res;
+  }
 
   const data = await READERS[path](env.DB, { ...parsed.args, nowMs: now() });
-  const res = json(data, 200, { 'cache-control': 'public, max-age=60' });
+  const res = json(data, 200, { 'cache-control': READ_CACHE });
   if (cache) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }

@@ -252,6 +252,15 @@ test('drops page JS and CSS never say 公告 and the page script uses the model'
   assert.match(page, /from '\.\/model\.js'/);
 });
 
+// A browser that once got an API reply with Cloudflare's 4 h max-age kept showing it; the page
+// must always ask the network (the edge cache still answers, so D1 sees no extra reads).
+test('drops page fetches bypass the browser HTTP cache', () => {
+  const page = readFileSync(join(PUBLIC, '_shared', 'drops', 'page.js'), 'utf8');
+  const fetches = page.match(/fetch\([^)]*\)/g) ?? [];
+  assert.ok(fetches.length > 0, 'page fetches something');
+  for (const f of fetches) assert.match(f, /cache: 'no-cache'/, f);
+});
+
 test('drops is listed: in the nav, linked from home, indexable', () => {
   assert.ok(NAV_ITEMS.some((i) => i.id === 'drops' && i.href === '/drops/'), 'nav item');
   assert.ok(pages.find((p) => p.path === '/').html.includes('<a class="card tool" href="/drops/">'), 'home card');

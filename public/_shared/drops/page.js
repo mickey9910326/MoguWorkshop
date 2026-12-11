@@ -24,11 +24,13 @@ const $ = (s) => document.querySelector(s);
 const view = () => $('#view');
 
 // Small in-page cache so switching back and forth does not refetch within the edge cache window.
+// no-cache: always ask the network (the edge cache answers), so a reply the browser once got with
+// a long max-age can never freeze the page.
 const cache = new Map();
 async function getJSON(url) {
   const hit = cache.get(url);
   if (hit && Date.now() - hit.t < TTL) return hit.p;
-  const p = fetch(url).then((r) => {
+  const p = fetch(url, { cache: 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error(`${r.status} ${url}`);
     return r.json();
   });
