@@ -43,7 +43,7 @@ test('readCollapsed', () => {
 });
 
 test('constants', () => {
-  assert.equal(DISCORD_URL, 'https://discord.gg/AjAuanA8V');
+  assert.equal(DISCORD_URL, 'https://discord.gg/KRDQBUgaAN');
   assert.deepEqual(THEME_LABEL, { auto: '主題：自動', light: '主題：淺色', dark: '主題：深色' });
 });
 
@@ -62,7 +62,7 @@ test('brand logo is the 蘑菇雞 image', () => {
 
 test('nav Discord link is tracked as discord-nav with the page it was clicked on', () => {
   const a = discordItem('mogugi');
-  assert.match(a, /^<a [^>]*href="https:\/\/discord\.gg\/AjAuanA8V"/);
+  assert.match(a, /^<a [^>]*href="https:\/\/discord\.gg\/KRDQBUgaAN"/);
   assert.match(a, / data-umami-event="discord-nav"/);
   assert.match(a, / data-umami-event-page="mogugi"/);
   assert.match(discordItem(), / data-umami-event-page="unknown"/);
