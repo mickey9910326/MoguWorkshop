@@ -16,7 +16,8 @@
   ],
   "vars": {
     "MOGUGI_PUBKEY_HEX": "4f9931150994cd82c5e1fbbd823047e674318074c90115167eb80f13eac3ef1d",
-    "UPLOAD_INTERVAL_SEC": "30"
+    "UPLOAD_INTERVAL_SEC": "30",
+    "NEW_PER_HOUR": "500"
   },
   "routes": [
     { "pattern": "mabinogi.elden-mogu.com/", "zone_name": "elden-mogu.com" },

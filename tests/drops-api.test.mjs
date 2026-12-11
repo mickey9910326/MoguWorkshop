@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { openTestDb } from './d1.mjs';
-import { handleDrops, resetRateLimit } from '../src/drops/api.js';
+import { handleDrops, resetRateLimit, perHourFrom } from '../src/drops/api.js';
 import worker from '../src/worker.js';
 
 const SEED = '1f8b3c5d7e9a0b2c4d6e8f01234567899876543210fedcba0123456789abcdef';
@@ -66,6 +66,22 @@ test('report happy path', async () => {
   assert.equal(j.accepted + j.dropped, 1);
   assert.equal(j.nextAfterSec, 30);
   if (j.accepted) assert.equal((await db.prepare('SELECT count(*) AS c FROM drops').first()).c, 1);
+});
+
+test('NEW_PER_HOUR env falls back to 500 when not a positive number', () => {
+  for (const v of [undefined, '', 'abc', '0', '-5', '2.5']) assert.equal(perHourFrom({ NEW_PER_HOUR: v }), 500, String(v));
+  assert.equal(perHourFrom({}), 500);
+  assert.equal(perHourFrom({ NEW_PER_HOUR: '120' }), 120);
+});
+
+test('upload honours NEW_PER_HOUR', async () => {
+  const { call, env } = setup();
+  env.NEW_PER_HOUR = '2';
+  const items = [0, 1, 2].map((i) => ({ at: NOW - 6000 - i * 10, text: `p${i}${TEXT}` }));
+  const res = await call(report({ ...good(), items }));
+  const j = await res.json();
+  assert.equal(j.accepted, 2);
+  assert.equal(j.dropped, 1);
 });
 
 test('bad / expired code is 401, banned is 403, repeat within 20s is 429', async () => {
