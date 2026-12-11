@@ -6,7 +6,11 @@ const WINDOW = 2000;
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 const MAX_TEXT = 200;
-export const NEW_PER_HOUR = 150;
+// New drops one uploader may create per UTC hour (env NEW_PER_HOUR overrides) and per UTC day,
+// and the whole site per UTC day. UTC days reset with the D1 quota. Confirmations never count.
+export const NEW_PER_HOUR = 500;
+export const PER_DAY = 3000;
+export const SITE_PER_DAY = 9000;
 const TAIPEI = 8 * 3600_000;
 // A contributor's last upload is rewritten at most this often; the page counts uploads in the window.
 export const SEEN_STEP_MS = 5 * 60_000;
@@ -15,15 +19,17 @@ export const CONTRIB_WINDOW_MS = 30 * 60_000;
 export function taipeiDay(ms) {
   return new Date(ms + TAIPEI).toISOString().slice(0, 10);
 }
+export const utcHour = (ms) => Math.floor(ms / HOUR);
+export const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 // Texts travel as one JSON parameter (json_each) so a batch never hits D1's 100-bind limit.
-// The id NULL rows are bookkeeping: text NULL carries how many drops this user created in the last
-// hour; text SEEN (when present) carries when this user's upload on this server was last recorded.
-const SEEN = '#seen';
-const CANDIDATES = `SELECT NULL AS id, NULL AS text, NULL AS at, COUNT(*) AS reporters, 0 AS mine
-  FROM reports WHERE user_id = ? AND at > ?
-  UNION ALL SELECT NULL, '${SEEN}', last_at, NULL, 0 FROM contributors WHERE server = ? AND user_id = ?
-  UNION ALL SELECT d.id, d.text, d.at, d.reporters, r.user_id IS NOT NULL AS mine
+// The id NULL rows are contributors rows: every server row of this uploader (mine = 1) plus every
+// row counted today, enough to sum the uploader's hour/day and the site's day. The table holds
+// one row per uploader and server, so the scan stays small. Binds: user, user, today, then drops.
+const CANDIDATES = `SELECT NULL AS id, server AS text, last_at AS at, NULL AS reporters, user_id = ? AS mine,
+    hour, hour_n, day, day_n
+  FROM contributors WHERE user_id = ? OR day = ?
+  UNION ALL SELECT d.id, d.text, d.at, d.reporters, r.user_id IS NOT NULL AS mine, NULL, NULL, NULL, NULL
   FROM drops d LEFT JOIN reports r ON r.drop_id = d.id AND r.user_id = ?
   WHERE d.server = ? AND d.text IN (SELECT value FROM json_each(?)) AND d.at BETWEEN ? AND ?`;
 
@@ -33,7 +39,7 @@ const FRESH = `d.server = ? AND d.text = ? AND d.at BETWEEN ? AND ?
   AND d.id NOT IN (SELECT value FROM json_each(?))
   AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.drop_id = d.id AND r.user_id = ?)`;
 
-export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha }) {
+export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha, perHour = NEW_PER_HOUR }) {
   const rows = [];
   let dropped = 0;
   for (const it of items) {
@@ -47,32 +53,36 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
   rows.sort((a, b) => a.at - b.at);
 
   const texts = [...new Set(rows.map((r) => r.text))];
+  const hour = utcHour(nowMs);
+  const day = utcDay(nowMs);
   const { results } = await db.prepare(CANDIDATES)
-    .bind(userId, nowMs - HOUR, server, userId, userId, server, JSON.stringify(texts),
+    .bind(userId, userId, day, userId, server, JSON.stringify(texts),
       rows[0].at - WINDOW, rows[rows.length - 1].at + WINDOW)
     .all();
-  let budget = NEW_PER_HOUR;
+  let hourUsed = 0;
+  let dayUsed = 0;
+  let siteToday = 0;
   let seenAt = null;
   const byText = new Map();
   for (const d of results) {
     if (d.id == null) {
-      if (d.text === SEEN) seenAt = d.at;
-      else budget -= d.reporters;
+      const today = d.day === day ? d.day_n : 0;
+      siteToday += today;
+      if (d.mine) {
+        dayUsed += today;
+        if (d.hour === hour) hourUsed += d.hour_n;
+        if (d.text === server) seenAt = d.at;
+      }
       continue;
     }
     if (!byText.has(d.text)) byText.set(d.text, []);
     byText.get(d.text).push({ ...d, used: false });
   }
 
+  let budget = Math.max(0, Math.min(perHour - hourUsed, PER_DAY - dayUsed, SITE_PER_DAY - siteToday));
+  let created = 0;
   const stmts = [];
   const q = (sql, ...a) => stmts.push(db.prepare(sql).bind(...a));
-  // Recorded only when stale, so an upload with nothing new still sends no batch. First in the
-  // batch: the statements below chain on changes()/last_insert_rowid() of their own inserts.
-  if (seenAt == null || nowMs - seenAt >= SEEN_STEP_MS) {
-    q(`INSERT INTO contributors (server, user_id, last_at) VALUES (?, ?, ?)
-      ON CONFLICT (server, user_id) DO UPDATE SET last_at = excluded.last_at
-      WHERE excluded.last_at - contributors.last_at >= ?`, server, userId, nowMs, SEEN_STEP_MS);
-  }
   for (const { text, at, c } of rows) {
     const cands = byText.get(text) || [];
     let best = null;
@@ -90,6 +100,7 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
     }
     if (budget <= 0) { dropped++; continue; }
     budget--;
+    created++;
     const sub = c.kind === '副本' ? c.boss : c.kind === '轉蛋' ? boxOf(gacha, c.item, at) : '';
     const fresh = [server, text, at - WINDOW, at + WINDOW, JSON.stringify(cands.filter((d) => d.id).map((d) => d.id)), userId];
     // One D1 batch is one transaction: the insert is skipped if a concurrent upload already wrote
@@ -112,6 +123,21 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
       WHERE changes() = 1 AND id = (SELECT drop_id FROM reports WHERE rowid = last_insert_rowid())`);
     cands.push({ at, used: true });
     byText.set(text, cands);
+  }
+  // One row per upload, written only when it creates drops or last_at is stale, so a retry or a
+  // confirmations-only upload adds nothing. Counts restart when the stored hour/day is not the
+  // current one; created counts drops planned, so a concurrent upload's duplicate still counts.
+  // First in the batch: the statements after it chain on changes()/last_insert_rowid().
+  if (created > 0 || seenAt == null || nowMs - seenAt >= SEEN_STEP_MS) {
+    stmts.unshift(db.prepare(`INSERT INTO contributors (server, user_id, last_at, hour, hour_n, day, day_n)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (server, user_id) DO UPDATE SET
+        last_at = CASE WHEN excluded.last_at - contributors.last_at >= ? THEN excluded.last_at ELSE contributors.last_at END,
+        hour_n = CASE WHEN contributors.hour IS excluded.hour THEN contributors.hour_n + excluded.hour_n ELSE excluded.hour_n END,
+        hour = excluded.hour,
+        day_n = CASE WHEN contributors.day IS excluded.day THEN contributors.day_n + excluded.day_n ELSE excluded.day_n END,
+        day = excluded.day`)
+      .bind(server, userId, nowMs, hour, created, day, created, SEEN_STEP_MS));
   }
   if (stmts.length) await db.batch(stmts);
   return { accepted: items.length - dropped, dropped };

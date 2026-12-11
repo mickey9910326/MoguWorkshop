@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openTestDb } from './d1.mjs';
-import { ingest, taipeiDay, SEEN_STEP_MS } from '../src/drops/store.js';
+import { ingest, taipeiDay, utcHour, utcDay, SEEN_STEP_MS } from '../src/drops/store.js';
 
 const gacha = {
   boxes: [{
@@ -274,20 +274,95 @@ test('interleaved same-text pairs stay two drops with two reporters each', async
   assert.equal((await one(raw, 'SELECT SUM(n) n FROM totals')).n, 2);
 });
 
-test('a user creates at most 150 new drops per hour; matches still count', async () => {
+test('a user creates at most perHour new drops per hour; matches still count', async () => {
   const db = openTestDb();
   const fake = (p, i) => ({ at: T - i * 10, text: `${p}${i}獲得精靈形象變換藥水(永恆太陽神)道具.` });
   await up(db, 'B', [{ at: T, text: DUNGEON }]);
-  const r1 = await up(db, 'A', Array.from({ length: 140 }, (_, i) => fake('p', i)));
+  const r1 = await up(db, 'A', Array.from({ length: 140 }, (_, i) => fake('p', i)), { perHour: 150 });
   assert.deepEqual(r1, { accepted: 140, dropped: 0 });
   const r2 = await up(db, 'A', [{ at: T + 300, text: DUNGEON }, ...Array.from({ length: 20 }, (_, i) => fake('q', i))],
-    { nowMs: NOW + 30_000 });
+    { nowMs: NOW + 30_000, perHour: 150 });
   assert.deepEqual(r2, { accepted: 11, dropped: 10 });
-  assert.equal((await one(db, "SELECT COUNT(*) c FROM reports WHERE user_id = 'A' AND at IS NOT NULL")).c, 150);
+  assert.equal((await one(db, "SELECT hour_n FROM contributors WHERE user_id = 'A'")).hour_n, 150);
   assert.equal((await one(db, "SELECT reporters FROM drops WHERE kind = '副本'")).reporters, 2);
   assert.equal((await one(db, 'SELECT SUM(n) n FROM totals')).n, 151);
-  const later = await up(db, 'A', [fake('r', 0)], { nowMs: NOW + 3600_000 });
+  const later = await up(db, 'A', [fake('r', 0)], { nowMs: NOW + 3600_000, perHour: 150 });
   assert.deepEqual(later, { accepted: 1, dropped: 0 });
+});
+
+const counts = async (db) => (await db.prepare(
+  'SELECT server, user_id, hour, hour_n, day, day_n FROM contributors ORDER BY server, user_id',
+).all()).results;
+const seed = (db, rows) => Promise.all(rows.map(([server, user, hour, hourN, day, dayN]) => db.prepare(
+  'INSERT INTO contributors (server, user_id, last_at, hour, hour_n, day, day_n) VALUES (?, ?, ?, ?, ?, ?, ?)',
+).bind(server, user, NOW, hour, hourN, day, dayN).run()));
+const H = utcHour(NOW);
+const D = utcDay(NOW);
+const fakes = (p, n) => Array.from({ length: n }, (_, i) => ({ at: T - i * 10, text: `${p}${i}獲得精靈形象變換藥水(永恆太陽神)道具.` }));
+
+test('utcHour and utcDay use UTC', () => {
+  assert.equal(utcDay(Date.parse('2026-11-28T23:59:59Z')), '2026-11-28');
+  assert.equal(utcDay(Date.parse('2026-11-29T00:00:00Z')), '2026-11-29');
+  assert.equal(utcHour(7200_000), 2);
+});
+
+test("new drops add to the uploader's hour and day counts", async () => {
+  const db = openTestDb();
+  await up(db, 'A', fakes('p', 3));
+  assert.deepEqual(await counts(db), [{ server: '娜歐', user_id: 'A', hour: H, hour_n: 3, day: D, day_n: 3 }]);
+});
+
+test('the hourly cap sums every server of one user', async () => {
+  const db = openTestDb();
+  await seed(db, [['貝婷', 'A', H, 498, D, 498]]);
+  assert.deepEqual(await up(db, 'A', fakes('p', 5)), { accepted: 2, dropped: 3 });
+});
+
+test('a user creates at most 3,000 new drops per UTC day', async () => {
+  const db = openTestDb();
+  await seed(db, [['貝婷', 'A', H - 1, 0, D, 2998]]);
+  assert.deepEqual(await up(db, 'A', fakes('p', 5)), { accepted: 2, dropped: 3 });
+});
+
+test('the site creates at most 9,000 new drops per UTC day, confirmations still count', async () => {
+  const db = openTestDb();
+  await seed(db, [['娜歐', 'X', H, 0, D, 8999]]);
+  assert.deepEqual(await up(db, 'B', [{ at: T, text: DUNGEON }]), { accepted: 1, dropped: 0 });
+  const r = await up(db, 'A', [{ at: T + 300, text: DUNGEON }, ...fakes('p', 2)]);
+  assert.deepEqual(r, { accepted: 1, dropped: 2 });
+  assert.equal((await one(db, "SELECT reporters FROM drops WHERE kind = '副本'")).reporters, 2);
+});
+
+test('a new UTC hour starts a fresh hourly count', async () => {
+  const db = openTestDb();
+  await seed(db, [['娜歐', 'A', H - 1, 500, D, 500]]);
+  assert.deepEqual(await up(db, 'A', fakes('p', 2)), { accepted: 2, dropped: 0 });
+  assert.deepEqual(await counts(db), [{ server: '娜歐', user_id: 'A', hour: H, hour_n: 2, day: D, day_n: 502 }]);
+});
+
+test("yesterday's counts do not count toward today", async () => {
+  const db = openTestDb();
+  await seed(db, [['娜歐', 'A', H - 30, 500, '2000-01-01', 3000], ['貝婷', 'X', H - 30, 0, '2000-01-01', 9000]]);
+  assert.deepEqual(await up(db, 'A', fakes('p', 2)), { accepted: 2, dropped: 0 });
+  const a = (await counts(db)).find((r) => r.user_id === 'A');
+  assert.equal(a.day, D);
+  assert.equal(a.day_n, 2);
+});
+
+test('retrying the same batch does not add to the counters', async () => {
+  const db = openTestDb();
+  const items = fakes('p', 3);
+  await up(db, 'A', items);
+  await up(db, 'A', items, { nowMs: NOW + 1000 });
+  assert.equal((await counts(db))[0].hour_n, 3);
+});
+
+test('an upload with only confirmations writes no counter change', async () => {
+  const db = openTestDb();
+  await up(db, 'B', [{ at: T, text: DUNGEON }]);
+  await up(db, 'A', [{ at: T, text: GACHA }]);
+  await up(db, 'B', [{ at: T, text: GACHA }], { nowMs: NOW + SEEN_STEP_MS - 1 });
+  assert.equal((await counts(db)).find((r) => r.user_id === 'B').hour_n, 1);
 });
 
 test('texts over 200 characters are dropped', async () => {
