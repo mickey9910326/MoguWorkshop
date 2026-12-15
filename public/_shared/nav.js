@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { id: 'mogugi', name: 'mogugi', href: '/mogugi/' },
   { id: 'mabilat', name: 'mabilat', href: '/mabilat/' },
   { id: 'drops', name: '出貨紀錄', href: '/drops/' },
+  { id: 'gpupu', name: '配裝模擬', href: '/gpupu/', dev: true },
   { id: 'doll', name: '人偶計算機', href: '/doll/', dev: true },
 ];
 
@@ -34,6 +35,7 @@ const ICON = {
   mogugi: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   mabilat: '<path d="M2 12h4l3-8 4 16 3-8h6"/>',
   drops: '<path d="M3 8h18v4H3zM5 12v8h14v-8M12 8v12"/><path d="M12 8c-2-4-6-4-6-1.5S10 8 12 8c2 0 6-1 6-1.5S14 4 12 8z"/>',
+  gpupu: '<path d="M9 3 5 5v5h3v11h8V10h3V5l-4-2z"/><path d="M9 3a3 3 0 0 0 6 0"/>',
   doll: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 12h1M14 12h1M9 16h1M14 16h1"/>',
   discord: '<path d="M7 17c-2 0-4-1-4-1V8c2-2 5-3 5-3l1 2h6l1-2s3 1 5 3v8s-2 1-4 1l-1-2H8z"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/>',
   chev: '<path d="m15 6-6 6 6 6"/>',

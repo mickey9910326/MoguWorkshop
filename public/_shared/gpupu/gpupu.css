@@ -1,0 +1,99 @@
+/* /gpupu/ — gear simulator. Tokens come from site.css; nothing here hard-codes
+   a colour, so both themes follow. */
+
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px 80px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+
+.gp-hero { margin-bottom: 22px; }
+.gp-status { font-family: var(--font-num); font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.gp-status-error { color: var(--cap); }
+
+/* Slots left, numbers right; one column once the table would be squeezed. */
+.gp-grid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .gp-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.gp-panel { min-width: 0; }
+.gp-panel-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.gp-panel-head .section-title { margin-bottom: 0; }
+.gp-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.gp-btn { padding: 8px 14px; font-size: 14px; cursor: pointer; }
+.gp-ghost { background: transparent; color: var(--muted); }
+.gp-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+.gp-imported {
+  margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+  background: var(--accent-soft); color: var(--ink); border: 1px solid var(--line);
+}
+
+.gp-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 14px; }
+.gp-slot {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  min-height: 84px; padding: 10px 12px; text-align: left; cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+  color: var(--ink); font: inherit;
+}
+.gp-slot:hover { border-color: var(--accent); }
+.gp-slot.filled { border-left: 3px solid var(--accent); }
+.gp-slot.blocked { opacity: .55; }
+.gp-slot-label { font-family: var(--font-num); font-size: 11px; letter-spacing: .08em; color: var(--gold); text-transform: uppercase; }
+.gp-slot-icon { image-rendering: pixelated; }
+.gp-slot-name { font-weight: 700; font-size: 14px; line-height: 1.35; }
+.gp-slot-brief, .gp-slot-empty { font-size: 12px; color: var(--muted); }
+.gp-tag {
+  font-family: var(--font-num); font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0 6px; margin-top: 2px;
+}
+
+/* Totals table: the slot columns scroll, the stat name column stays put. */
+.gp-totals { overflow-x: auto; }
+.gp-table { border-collapse: collapse; font-size: 13px; width: 100%; }
+.gp-table th, .gp-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.gp-th-stat, .gp-stat-name { position: sticky; left: 0; background: var(--surface); text-align: left; font-weight: 700; }
+.gp-th-slot, .gp-th-total { font-family: var(--font-num); font-size: 12px; color: var(--muted); text-align: right; }
+.gp-num { font-family: var(--font-num); font-variant-numeric: tabular-nums; text-align: right; }
+.gp-zero { color: var(--muted); opacity: .5; }
+.gp-total { font-weight: 700; color: var(--gold); }
+.gp-compare .gp-diff td { color: var(--cap); }
+
+.gp-notes { margin-top: 16px; display: grid; gap: 12px; }
+.gp-note { font-size: 13px; color: var(--muted); border-left: 2px solid var(--gold); padding: 6px 0 6px 12px; }
+.gp-note strong { color: var(--ink); display: block; margin-bottom: 4px; }
+.gp-note ul { margin: 0; padding-left: 18px; }
+.gp-hint { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+
+/* Dialogs */
+.gp-dialog {
+  width: min(560px, calc(100vw - 32px)); padding: 0; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.gp-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.gp-dialog-form { display: grid; gap: 12px; padding: 18px; }
+.gp-dialog h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; }
+.gp-field { display: grid; gap: 4px; }
+.gp-label { font-size: 12px; color: var(--muted); }
+.gp-dialog input, .gp-dialog textarea {
+  width: 100%; padding: 8px 10px; font: inherit; color: var(--ink);
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+}
+.gp-dialog textarea { font-family: var(--font-num); font-size: 12px; resize: vertical; }
+.gp-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.gp-error { color: var(--cap); font-size: 13px; margin: 0; }
+
+.gp-suggest { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; display: grid; gap: 2px; }
+.gp-suggest-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; text-align: left; cursor: pointer;
+  background: transparent; border: 1px solid transparent; border-radius: 8px; color: inherit; font: inherit;
+}
+.gp-suggest-item:hover { background: var(--surface-2); border-color: var(--line); }
+.gp-suggest-icon { image-rendering: pixelated; flex: none; }
+.gp-suggest-text { display: grid; min-width: 0; }
+.gp-suggest-name { font-size: 14px; }
+.gp-suggest-brief { font-size: 12px; color: var(--muted); }
+
+footer { margin-top: 36px; font-size: 13px; color: var(--muted); text-align: center; }

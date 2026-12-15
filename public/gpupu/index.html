@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>配裝模擬‧魔古工坊</title>
+<meta name="description" content="試算瑪奇台服的裝備數值：九個裝備欄、每件裝備的數值貢獻與總計，可從 mogugi 匯入身上的裝備。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="魔古工坊">
+<meta property="og:title" content="配裝模擬‧魔古工坊">
+<meta property="og:description" content="試算瑪奇台服的裝備數值：九個裝備欄、每件裝備的數值貢獻與總計，可從 mogugi 匯入身上的裝備。">
+<link rel="icon" href="/_shared/img/mogu-chicken-32.png" type="image/png">
+<link rel="apple-touch-icon" href="/_shared/img/mogu-chicken-180.png">
+<meta property="og:image" content="https://mabinogi.elden-mogu.com/_shared/img/mogu-chicken-256.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="/_shared/theme.js"></script>
+<script defer src="https://umami.elden-mogu.com/mw.js" data-website-id="dde7c09f-294c-42ea-9734-59b5b7cd555f" data-domains="mabinogi.elden-mogu.com"></script>
+<link rel="stylesheet" href="/_shared/site.css">
+<link rel="stylesheet" href="/_shared/gpupu/gpupu.css">
+<script type="module" src="/_shared/nav.js"></script>
+<script type="module" src="/_shared/gpupu/page.js"></script>
+</head>
+<body>
+<em-nav current="gpupu"></em-nav>
+<main>
+  <header class="hero gp-hero">
+    <p class="eyebrow">SIMULATOR</p>
+    <h1>配裝模擬</h1>
+    <p class="lead">九個裝備欄的數值試算。可以從 mogugi 匯入身上穿的整套裝備，也可以自己挑裝備比較。</p>
+    <p class="gp-status" id="gpStatus" role="status">載入裝備資料中…</p>
+  </header>
+
+  <div class="gp-grid">
+    <section class="card gp-panel" aria-labelledby="h-slots">
+      <div class="gp-panel-head">
+        <h2 class="section-title" id="h-slots">裝備欄</h2>
+        <div class="gp-actions">
+          <button class="btn gp-btn" id="gpImportBtn" type="button" aria-haspopup="dialog">從 mogugi 匯入</button>
+          <button class="btn gp-btn gp-ghost" id="gpClearBtn" type="button">全部清空</button>
+        </div>
+      </div>
+      <p class="gp-imported" id="gpImported" hidden></p>
+      <div class="gp-slots" id="gpSlots" aria-label="裝備欄位"></div>
+    </section>
+
+    <section class="card gp-panel" aria-labelledby="h-stats">
+      <h2 class="section-title" id="h-stats">裝備屬性</h2>
+      <div class="gp-totals" id="gpTotals"></div>
+      <div class="gp-notes" id="gpNotes"></div>
+    </section>
+  </div>
+
+  <dialog class="gp-dialog" id="gpPicker" aria-labelledby="gpPickerTitle">
+    <form method="dialog" class="gp-dialog-form">
+      <h2 id="gpPickerTitle">選擇裝備</h2>
+      <label class="gp-field">
+        <span class="gp-label">搜尋裝備名稱</span>
+        <input id="gpSearch" type="search" autocomplete="off" placeholder="例如：手把、鎧甲">
+      </label>
+      <ul class="gp-suggest" id="gpSuggest" aria-label="搜尋結果"></ul>
+      <div class="gp-dialog-actions">
+        <button class="btn gp-btn gp-ghost" id="gpPickerClear" type="button">清空此欄</button>
+        <button class="btn gp-btn" value="cancel">關閉</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="gp-dialog" id="gpImport" aria-labelledby="gpImportTitle">
+    <form method="dialog" class="gp-dialog-form">
+      <h2 id="gpImportTitle">從 mogugi 匯入</h2>
+      <p class="gp-hint">在 mogugi 的「裝備」分頁按<strong>分享配裝</strong>，再把複製到的內容貼在下面。資料只留在這台電腦的瀏覽器裡，不會上傳。</p>
+      <label class="gp-field">
+        <span class="gp-label">配裝資料</span>
+        <textarea id="gpImportText" rows="7" spellcheck="false" placeholder='{"format":"mogugi-gear",…}'></textarea>
+      </label>
+      <p class="gp-error" id="gpImportError" role="alert" hidden></p>
+      <div class="gp-dialog-actions">
+        <button class="btn gp-btn gp-ghost" value="cancel">取消</button>
+        <button class="btn gp-btn gp-primary" id="gpImportApply" type="button">匯入</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer>魔古工坊 ‧ 非官方玩家工具，與遊戲營運商無關</footer>
+</main>
+</body>
+</html>

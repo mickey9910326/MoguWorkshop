@@ -47,7 +47,7 @@ function readRoutes() {
 }
 
 test('there are pages to check', () => {
-  assert.deepEqual(pages.map((p) => p.path).sort(), ['/', '/doll/', '/drops/', '/mabilat/', '/mogugi/']);
+  assert.deepEqual(pages.map((p) => p.path).sort(), ['/', '/doll/', '/drops/', '/gpupu/', '/mabilat/', '/mogugi/']);
 });
 
 test('every page loads theme.js synchronously before site.css, and nav.js as module', () => {
