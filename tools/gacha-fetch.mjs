@@ -41,8 +41,11 @@ export function parseOfficialPage(html, id, url) {
   const start = stamp(...pm.slice(1, 7));
   const end = stamp(...pm.slice(7, 13));
 
+  // 美容密技機率列出 is a second, separate table (20537) that is deliberately not listed.
+  const cut = body.search(/<div[^>]*class="[^"]*h2Title[^"]*"[^>]*>\s*美容密技/i);
+  const tableHtml = cut >= 0 ? body.slice(0, cut) : body;
   const items = [];
-  for (const tr of body.match(/<tr[\s\S]*?<\/tr>/gi) || []) {
+  for (const tr of tableHtml.match(/<tr[\s\S]*?<\/tr>/gi) || []) {
     const cells = (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(text);
     const g = cells[0] && cells[0].match(/^([A-Z])\s*等級$/);
     if (!g) continue;
