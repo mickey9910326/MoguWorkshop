@@ -121,3 +121,11 @@ test('resubSql statements stay bounded with many boxes and match boxOf', async (
   }
   assert.equal((await db.prepare("SELECT name FROM sqlite_master WHERE name='resub_known'").first()), null);
 });
+
+test('parseOfficialPage: 3-column page without 分類 (20537)', () => {
+  const h = readFileSync(new URL('./fixtures/gacha-20537.html', import.meta.url), 'utf8');
+  const b = parseOfficialPage(h, '20537', 'https://mabinogi-event.beanfun.com/EventAD/EventAD?EventADID=20537');
+  assert.ok(b.items.length > 0);
+  assert.ok(b.items.every((i) => i.category === ''));
+  assert.ok(b.items.some((i) => i.item === '謬特低語髮型美容兌換券(男性用)'));
+});
