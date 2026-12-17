@@ -46,6 +46,8 @@ export function parseOfficialPage(html, id, url) {
     const cells = (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(text);
     const g = cells[0] && cells[0].match(/^([A-Z])\s*等級$/);
     if (!g) continue;
+    // Older pages: 等級|分類|道具名稱|個別機率. Newer pages (20537) drop the 分類 column.
+    if (cells.length === 3) cells.splice(1, 0, '/');
     if (cells.length < 4) throw new Error(`malformed row: ${cells.join('|')}`);
     const pct = Number(cells[3].replace(/%$/, ''));
     if (!cells[2] || !/^[\d.]+%?$/.test(cells[3]) || !Number.isFinite(pct)) {
