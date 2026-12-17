@@ -5,7 +5,7 @@
 
 export const GRADES = ['S', 'A', 'B', 'C'];
 const PCT_SUM_TOLERANCE = 0.05; // real tables: 100.0000–100.0021
-const S_COUNT = [20, 100]; // real: 47–53
+const S_COUNT = [20, 150]; // real: 47–53, 116 on 20537 (beauty box)
 const S_TOTAL = [3, 10]; // real: 5.79–5.92
 const DAYS = [14, 56]; // real: 28
 const DAY_MS = 86400_000;

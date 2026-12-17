@@ -17,7 +17,7 @@
 | `node tools/gacha-fetch.mjs --rebuild` | 改過 `manual.json` 後重建 `gacha-data.js` |
 | `node tools/drops-resub.mjs --since-ref <commit>` | 只重算該 commit 之後轉蛋表變動影響到的上廣；沒影響就不輸出 |
 
-檢查項目見 `tools/gacha-check.mjs`：機率合計 100% ± 0.05、S/A/B/C 都有、S 級 20～100 項且合計 3%～10%、
+檢查項目見 `tools/gacha-check.mjs`：機率合計 100% ± 0.05、S/A/B/C 都有、S 級 20～150 項且合計 3%～10%、
 品名無重複無殘留標記、週四 07:00 開始與結束、期間 14～56 天、跟已收錄的不重複。
 `tests/fixtures/gacha-*.html` 是官方頁原檔，測試要求解析結果跟已提交的 JSON 一字不差。
 

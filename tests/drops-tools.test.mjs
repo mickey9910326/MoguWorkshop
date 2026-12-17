@@ -128,4 +128,5 @@ test('parseOfficialPage: 3-column page without 分類 (20537)', () => {
   assert.ok(b.items.length > 0);
   assert.ok(b.items.every((i) => i.category === ''));
   assert.ok(b.items.some((i) => i.item === '謬特低語髮型美容兌換券(男性用)'));
+  assert.ok(b.items.reduce((a, i) => a + i.pct, 0) < 100.05, '美容密技 table must be skipped');
 });
