@@ -67,6 +67,18 @@ test('sub and channel per kind', async () => {
   assert.deepEqual(by['其他'], { kind: '其他', sub: '', channel: null });
 });
 
+// 2026還我漂亮箱子 (20537) announces with 「從箱子獲得」 although it is a gacha box.
+test('a 從箱子獲得 item found in a gacha table counts as 轉蛋 of that box', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T, text: '示範角色從箱子獲得精靈形象變換藥水(永恆太陽神)道具.' }, { at: T + 5000, text: CHEST }]);
+  const { results } = await db.prepare('SELECT kind, sub, item FROM drops ORDER BY at').all();
+  assert.deepEqual(results.map((r) => [r.kind, r.sub]), [['轉蛋', '甲箱'], ['其他', '']]);
+  for (const t of ['daily', 'totals']) {
+    const rows = (await db.prepare(`SELECT kind, sub FROM ${t} ORDER BY kind`).all()).results;
+    assert.deepEqual(rows.map((r) => [r.kind, r.sub]), [['其他', ''], ['轉蛋', '甲箱']], t);
+  }
+});
+
 test('two reporters 1.5s apart merge', async () => {
   const db = openTestDb();
   await up(db, 'A', [{ at: T, text: GACHA }]);

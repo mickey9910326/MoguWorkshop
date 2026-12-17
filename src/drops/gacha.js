@@ -1,5 +1,5 @@
 // Resolve a gacha item to its box from official tables (Worker-safe, pure).
-const UNGROUPED = '未分組';
+export const UNGROUPED = '未分組';
 
 export function boxOf(data, item, atMs) {
   const m = data.manual || {};

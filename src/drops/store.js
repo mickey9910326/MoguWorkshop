@@ -1,7 +1,7 @@
 // D1 writes for 上廣 uploads: cross-uploader dedup plus daily/totals aggregates (Worker-safe).
 // Who reported a drop lives on its row: by1 created it, by2 confirmed it (reporters = 2).
 import { classify, SERVERS } from './parse.js';
-import { boxOf } from './gacha.js';
+import { boxOf, UNGROUPED } from './gacha.js';
 import { craftSeries } from './craft.js';
 
 const WINDOW = 2000;
@@ -47,7 +47,9 @@ export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha
   for (const it of items) {
     const text = typeof it?.text === 'string' ? it.text.trim() : '';
     const at = Number(it?.at) + offsetMs;
-    const c = text && classify(text);
+    let c = text && classify(text);
+    // Some gacha boxes (20537 2026還我漂亮箱子) announce as 「從箱子獲得」: count those as 轉蛋.
+    if (c && c.kind === '其他' && boxOf(gacha, c.item, at) !== UNGROUPED) c = { ...c, kind: '轉蛋' };
     if (!c || text.length > MAX_TEXT || !Number.isFinite(at) || at > nowMs || at < nowMs - DAY) dropped++;
     else rows.push({ text, at, c });
   }
