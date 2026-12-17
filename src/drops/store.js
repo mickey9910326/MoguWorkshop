@@ -42,6 +42,16 @@ const FRESH = `d.server = ? AND d.text = ? AND d.at BETWEEN ? AND ?
   AND d.by1 IS NOT ? AND d.by2 IS NOT ?`;
 
 export async function ingest(db, { server, userId, items, offsetMs, nowMs, gacha, perHour = NEW_PER_HOUR }) {
+  // items: [] is a heartbeat from a contributor that saw no 上廣: it only marks them present
+  // (at most once per SEEN_STEP_MS, like any upload) and leaves their upload counts alone.
+  if (!items.length) {
+    await db.prepare(`INSERT INTO contributors (server, user_id, last_at, hour, hour_n, day, day_n)
+      VALUES (?, ?, ?, ?, 0, ?, 0)
+      ON CONFLICT (server, user_id) DO UPDATE SET last_at = excluded.last_at
+      WHERE excluded.last_at - contributors.last_at >= ?`)
+      .bind(server, userId, nowMs, utcHour(nowMs), utcDay(nowMs), SEEN_STEP_MS).run();
+    return { accepted: 0, dropped: 0 };
+  }
   const rows = [];
   let dropped = 0;
   for (const it of items) {

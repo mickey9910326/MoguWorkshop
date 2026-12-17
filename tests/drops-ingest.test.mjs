@@ -261,10 +261,13 @@ test('uses at most 3 queries and 1 batch', async () => {
 
 test('nothing to write means no batch', async () => {
   const { c, db } = counting(openTestDb());
-  await up(db, 'A', []);
   await up(db, 'A', [{ at: T, text: '不是上廣' }]);
   assert.equal(c.batches, 0);
   assert.equal(c.queries, 0);
+  await up(db, 'A', []); // heartbeat: one statement, no batch
+  assert.equal(c.batches, 0);
+  assert.equal(c.queries, 1);
+  c.queries = 0;
   await up(db, 'A', [{ at: T, text: GACHA }]);
   c.queries = 0; c.batches = 0;
   await up(db, 'A', [{ at: T, text: GACHA }]);
@@ -445,6 +448,28 @@ test('invalid-only upload is not a contribution', async () => {
   const db = openTestDb();
   await up(db, 'A', [{ at: T, text: '普通聊天' }, { at: NOW - 2 * 86_400_000, text: GACHA }]);
   assert.deepEqual(await seen(db), []);
+});
+
+// mogugi sends items: [] as a heartbeat when it has seen no 上廣 for a while.
+test('an empty upload is a heartbeat: it records the contributor, throttled, with no counts', async () => {
+  const db = openTestDb();
+  assert.deepEqual(await up(db, 'A', []), { accepted: 0, dropped: 0 });
+  assert.deepEqual(await seen(db), [{ server: '娜歐', user_id: 'A', last_at: NOW }]);
+  assert.deepEqual((await counts(db)).map((r) => [r.hour_n, r.day_n]), [[0, 0]]);
+  await up(db, 'A', [], { nowMs: NOW + SEEN_STEP_MS - 1 });
+  assert.equal((await seen(db))[0].last_at, NOW);
+  await up(db, 'A', [], { nowMs: NOW + SEEN_STEP_MS });
+  assert.equal((await seen(db))[0].last_at, NOW + SEEN_STEP_MS);
+  assert.equal((await one(db, 'SELECT COUNT(*) c FROM drops')).c, 0);
+});
+
+test('a heartbeat keeps this hour and day upload counts', async () => {
+  const db = openTestDb();
+  await up(db, 'A', [{ at: T, text: GACHA }]);
+  await up(db, 'A', [], { nowMs: NOW + SEEN_STEP_MS });
+  const [r] = await counts(db);
+  assert.deepEqual([r.hour_n, r.day_n], [1, 1]);
+  assert.equal((await seen(db))[0].last_at, NOW + SEEN_STEP_MS);
 });
 
 test('duplicates-only upload still counts', async () => {
