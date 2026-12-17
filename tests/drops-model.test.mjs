@@ -114,6 +114,16 @@ test('shareRows merges raw and official spellings into one row', () => {
   assert.deepEqual(r.map((x) => x.pct), ['55.6%', '44.4%']);
 });
 
+// 20537 lists 率性風格長髮髮型美容兌換券(女); the game item is …(女性用). Not drawn yet, its 0 row
+// must still show the game's name.
+test('shareRows shows the game spelling on an official item nobody has drawn yet', () => {
+  const r = shareRows([{ item: '其他S', n: 1, last_at: 1 }], ALIAS_BOX, ALIASES);
+  assert.deepEqual(r.map((x) => [x.item, x.n, x.offPct]), [
+    ['其他S', 1, '0.5000%'],
+    ['特別版霜雪白兔舒適服裝(女性用)', 0, '0.0722%'],
+  ]);
+});
+
 test('shareRows ignores aliases without official data', () => {
   const r = shareRows([{ item: '特別版霜雪白兔舒適服裝(女性用)', n: 1, last_at: 1 }], null, ALIASES);
   assert.deepEqual(r.map((x) => x.item), ['特別版霜雪白兔舒適服裝(女性用)']);

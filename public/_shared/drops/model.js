@@ -100,7 +100,12 @@ export function shareRows(statsRows, official, aliases = {}) {
       }
     }
     list = [...merged.values()].sort((x, y) => y.n - x.n || (y.last_at ?? 0) - (x.last_at ?? 0));
-    for (const o of byName.values()) if (!merged.has(o.item)) list.push({ item: o.item, n: 0, last_at: null, key: o.item });
+    // A 0 row shows the game's spelling too, when an alias gives one (drops are stored under it).
+    const raw = new Map();
+    for (const [from, to] of Object.entries(aliases ?? {})) if (byName.has(to) && !raw.has(to)) raw.set(to, from);
+    for (const o of byName.values()) {
+      if (!merged.has(o.item)) list.push({ item: raw.get(o.item) ?? o.item, n: 0, last_at: null, key: o.item });
+    }
   }
   const total = list.reduce((a, r) => a + r.n, 0);
   return list.map(({ key, ...r }) => {
